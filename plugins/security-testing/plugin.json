@@ -3,5 +3,8 @@
   "name": "security-testing",
   "version": "0.1.0",
   "description": "Optional tester-scoped Web and API security testing — authorization gate, role-by-endpoint authz matrix, IDOR/access control checks, OWASP Top 10 & API Security Top 10, and Playwright negative security checks.",
+  "author": {
+    "name": "Marek Bortkiewicz"
+  },
   "license": "MIT"
 }

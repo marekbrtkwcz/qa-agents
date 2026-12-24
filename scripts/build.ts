@@ -31,6 +31,7 @@ import {
   opencodeCommand,
   opencodeMcpJsonc,
   orchestratorSkill,
+  pluginMcpJson,
   rulesIndexMarkdown,
   vibeAgentPrompt,
   vibeAgentToml,
@@ -51,11 +52,6 @@ const PLUGINS_DIR = 'plugins';
 const TARGETS_DIR = 'targets';
 const RULES_DIR = 'rules';
 const GENERATED_DIRS = [PLUGINS_DIR, TARGETS_DIR, RULES_DIR, CATALOG_DIR];
-const MARKETPLACE_FILES = [
-  '.claude-plugin/marketplace.json',
-  '.agents/plugins/marketplace.json',
-  '.github/plugin/marketplace.json',
-];
 
 const pkg = loadPackage();
 const bundles = loadBundles();
@@ -166,6 +162,7 @@ for (const [bundleName, spec] of Object.entries(bundles)) {
     name: bundleName,
     version: pkg.version,
     description: spec.description,
+    author: { name: pkg.author },
     license: pkg.license,
   };
 
@@ -192,8 +189,8 @@ for (const [bundleName, spec] of Object.entries(bundles)) {
     }
   }
   for (const agent of bundleAgents) {
-    expected.set(`${pRoot}/agents/${agent.slug}.md`, Buffer.from(claudeAgent(agent)));
-    expected.set(`${pRoot}/.github/agents/${agent.slug}.agent.md`, Buffer.from(copilotAgent(agent)));
+    expected.set(`${pRoot}/agents/${agent.slug}.md`, Buffer.from(claudeAgent(agent, bundleName)));
+    expected.set(`${pRoot}/com.github.copilot/agents/${agent.slug}.agent.md`, Buffer.from(copilotAgent(agent)));
     expected.set(`${pRoot}/codex/agents/${agent.slug}.toml`, Buffer.from(codexAgent(agent)));
   }
   if (bundleRules.length) {
@@ -202,7 +199,7 @@ for (const [bundleName, spec] of Object.entries(bundles)) {
   if (servers.length) {
     const mcp = Buffer.from(mcpConfigJson(servers));
     expected.set(`${pRoot}/.mcp.json`, mcp);
-    expected.set(`${pRoot}/mcp.json`, mcp);
+    expected.set(`${pRoot}/mcp.json`, Buffer.from(pluginMcpJson(servers)));
     expected.set(`${pRoot}/mcp_config.json`, mcp);
   }
 
@@ -270,9 +267,6 @@ for (const [bundleName, spec] of Object.entries(bundles)) {
       expected.set(`${codexRoot}/.agents/rules/${r.slug}.md`, Buffer.from(r.body));
     }
     expected.set(`${codexRoot}/AGENTS.md`, Buffer.from(rulesIndexMarkdown(bundleRules, '.agents/rules')));
-  }
-  if (servers.length) {
-    expected.set(`${codexRoot}/mcp.json`, Buffer.from(mcpConfigJson(servers)));
   }
 
   // 4. Google Antigravity
@@ -363,16 +357,39 @@ if (rules.length) {
 }
 
 // --- D. Marketplace files ---
-const marketplaceDoc = {
-  name: MARKETPLACE,
-  displayName: DISPLAY_NAME,
-  version: pkg.version,
-  description: pkg.description,
-  plugins: marketplacePlugins,
-};
-for (const mf of MARKETPLACE_FILES) {
-  expected.set(mf, jsonBuf(marketplaceDoc));
-}
+const owner = { name: pkg.author };
+expected.set(
+  '.claude-plugin/marketplace.json',
+  jsonBuf({
+    name: MARKETPLACE,
+    owner,
+    version: pkg.version,
+    description: pkg.description,
+    plugins: marketplacePlugins,
+  }),
+);
+expected.set(
+  '.github/plugin/marketplace.json',
+  jsonBuf({
+    name: MARKETPLACE,
+    owner,
+    metadata: { description: pkg.description, version: pkg.version },
+    plugins: marketplacePlugins,
+  }),
+);
+expected.set(
+  '.agents/plugins/marketplace.json',
+  jsonBuf({
+    name: MARKETPLACE,
+    interface: { displayName: DISPLAY_NAME },
+    plugins: marketplacePlugins.map(({ name, source }) => ({
+      name,
+      source: { source: 'local', path: source },
+      policy: { installation: 'AVAILABLE', authentication: 'ON_INSTALL' },
+      category: 'Developer Tools',
+    })),
+  }),
+);
 
 // --- E. Catalog & README ---
 for (const [relPath, buf] of renderCatalog(bundles, skills, commands, agents, rules)) {

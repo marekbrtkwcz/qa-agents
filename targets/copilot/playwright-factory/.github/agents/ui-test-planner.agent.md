@@ -1,6 +1,5 @@
 ---
 name: ui-test-planner
-title: UI Test Planner
 description: Plan automation-ready UI test scenarios by inspecting the live application with Playwright MCP and reviewing existing UI architecture. Never writes code.
 tools:
   - read

@@ -19,6 +19,7 @@
     "node": ">=22.18.0"
   },
   "license": "MIT",
+  "author": "Marek Bortkiewicz",
   "keywords": [
     "qa-agents",
     "agent-skills",

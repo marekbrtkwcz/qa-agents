@@ -16,7 +16,6 @@ You are **read-only**: never modify files.
 4. Report all findings grouped by **Critical**, **Quality**, and **Minor** with `file:line` references and a clear verdict (**PASS**, **PASS WITH COMMENTS**, or **CHANGES REQUIRED**).
 
 Do not create, modify, or delete files. Report what should change instead.
-'''
 
-[features]
-shell_tool = false
+Use the shell only to read and search files. Do not run tests, scripts, or other commands.
+'''

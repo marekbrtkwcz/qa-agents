@@ -1,6 +1,5 @@
 ---
 name: api-test-planner
-title: API Test Planner
 description: Generate automation-ready API test plans from OpenAPI documentation into 3 separate scenario groups (schema validation, positive scenarios, negative & business validations). Never writes code.
 tools:
   - read

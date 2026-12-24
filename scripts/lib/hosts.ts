@@ -13,8 +13,8 @@ export const CAPABILITIES: Record<
   { copilot: string[]; claude: string[]; vibeAllow: string[] }
 > = {
   read: { copilot: ['read'], claude: ['Read'], vibeAllow: ['read_file'] },
-  search: { copilot: ['search'], claude: ['Grep', 'Glob'], vibeAllow: ['grep', 'search_replace'] },
-  edit: { copilot: ['edit'], claude: ['Edit', 'Write'], vibeAllow: ['write_file', 'search_replace'] },
+  search: { copilot: ['search'], claude: ['Grep', 'Glob'], vibeAllow: ['grep'] },
+  edit: { copilot: ['edit'], claude: ['Edit', 'Write'], vibeAllow: ['write_file', 'edit'] },
   execute: { copilot: ['execute'], claude: ['Bash'], vibeAllow: ['bash'] },
   web: { copilot: ['web'], claude: ['WebFetch', 'WebSearch'], vibeAllow: [] },
   agent: { copilot: ['agent'], claude: ['Agent'], vibeAllow: ['task'] },
@@ -48,7 +48,6 @@ export function copilotAgent(agent: AgentEntry): string {
   ];
   const fields: Record<string, unknown> = {
     name: data.name,
-    ...(data.title ? { title: data.title } : {}),
     description: data.description,
     tools,
   };
@@ -67,18 +66,26 @@ export function copilotRule(rule: RuleEntry): string {
 }
 
 // 2. Claude Code
-export function claudeAgent(agent: AgentEntry): string {
+/**
+ * Pass `pluginName` for agents shipped in a plugin: Claude Code scopes the plugin's own MCP servers.
+ * The plain name stays listed for users who configured the same server themselves.
+ */
+export function claudeAgent(agent: AgentEntry, pluginName?: string): string {
   const data = agent.data!;
   const tools = [
     ...data.capabilities.flatMap((cap) => CAPABILITIES[cap].claude),
     'Skill',
-    ...(data.mcp ?? []).map((server) => `mcp__${server}__*`),
+    ...(data.mcp ?? []).flatMap((server) => [
+      `mcp__${server}__*`,
+      ...(pluginName ? [`mcp__plugin_${pluginName}_${server}__*`] : []),
+    ]),
   ];
   return frontmatter(
     {
       name: data.name,
       description: data.description,
-      tools: tools.join(', '),
+      // A list, not a comma-separated string: Antigravity loads the same plugin file and needs one.
+      tools,
     },
     agent.body,
   );
@@ -96,14 +103,15 @@ export function codexAgent(agent: AgentEntry): string {
   if (!data.capabilities.includes('edit')) {
     instructions += '\nDo not create, modify, or delete files. Report what should change instead.\n';
   }
+  if (!data.capabilities.includes('execute')) {
+    // Codex reads files through the shell, so turning shell_tool off would leave the agent blind.
+    instructions += '\nUse the shell only to read and search files. Do not run tests, scripts, or other commands.\n';
+  }
   const lines = [
     `name = ${JSON.stringify(codexAgentName(data.name))}`,
     `description = ${JSON.stringify(data.description)}`,
     `developer_instructions = ${tomlMultiline(instructions)}`,
   ];
-  if (!data.capabilities.includes('execute')) {
-    lines.push('', '[features]', 'shell_tool = false');
-  }
   return `${lines.join('\n')}\n`;
 }
 
@@ -139,7 +147,7 @@ export function vibeAgentToml(agent: AgentEntry): string {
     '[tools.write_file]',
     `permission = ${allowEdit ? '"ask"' : '"never"'}`,
     '',
-    '[tools.search_replace]',
+    '[tools.edit]',
     `permission = ${allowEdit ? '"ask"' : '"never"'}`,
     '',
     '[tools.bash]',
@@ -164,7 +172,7 @@ export function opencodeAgent(agent: AgentEntry): string {
     permissions.push({ action: 'edit', resource: '*', effect: 'deny' });
   }
   if (!data.capabilities.includes('execute')) {
-    permissions.push({ action: 'bash', resource: '*', effect: 'deny' });
+    permissions.push({ action: 'shell', resource: '*', effect: 'deny' });
   }
   const fields: Record<string, unknown> = {
     description: data.description,
@@ -306,6 +314,12 @@ export function mcpConfigJson(servers: McpServerConfig[]): string {
   return `${JSON.stringify({ mcpServers }, null, 2)}\n`;
 }
 
+/** Agent Plugins 1.0 `mcp.json`, read by Codex, Copilot, and Antigravity: each server declares its transport. */
+export function pluginMcpJson(servers: McpServerConfig[]): string {
+  const mcpServers = Object.fromEntries(servers.map(({ name, ...spec }) => [name, { type: 'stdio', ...spec }]));
+  return `${JSON.stringify({ $schema: 'https://agent-plugins.org/schemas/1.0.0/mcp.schema.json', mcpServers }, null, 2)}\n`;
+}
+
 export function vibeMcpToml(servers: McpServerConfig[]): string {
   const blocks = servers.map((s) => {
     const args = JSON.stringify(s.args ?? []);
@@ -321,12 +335,13 @@ export function vibeMcpToml(servers: McpServerConfig[]): string {
 }
 
 export function opencodeMcpJsonc(servers: McpServerConfig[]): string {
-  const mcp: Record<string, { type: string; command: string[] }> = {};
+  const byName: Record<string, { type: string; command: string[]; environment?: Record<string, string> }> = {};
   for (const s of servers) {
-    mcp[s.name] = {
+    byName[s.name] = {
       type: 'local',
       command: [s.command, ...(s.args ?? [])],
+      ...(s.env ? { environment: s.env } : {}),
     };
   }
-  return `// Merge into opencode.jsonc\n${JSON.stringify({ mcp }, null, 2)}\n`;
+  return `// Merge into opencode.jsonc\n${JSON.stringify({ mcp: { servers: byName } }, null, 2)}\n`;
 }

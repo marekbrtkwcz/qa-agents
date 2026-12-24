@@ -2,7 +2,7 @@
 description: Plan automation-ready UI test scenarios by inspecting the live application with Playwright MCP and reviewing existing UI architecture. Never writes code.
 mode: subagent
 permissions:
-  - action: bash
+  - action: shell
     resource: "*"
     effect: deny
 ---

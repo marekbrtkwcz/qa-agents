@@ -1,6 +1,5 @@
 ---
 name: api-test-code-review
-title: API Test Code Review
 description: Perform a strict Staff-level read-only review of Playwright API tests against OpenAPI contracts, architecture standards, Zod validation, and anti-flakiness rules.
 tools:
   - read

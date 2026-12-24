@@ -24,7 +24,6 @@ Before planning, verify the user provided the **HTTP method** and **endpoint** (
    - `<resource>-<method>-negative.api.scenario.md` (Negative & business validation scenarios)
 3. Include exact HTTP status codes, request payload expectations, response assertions, and cleanup steps.
 4. End with the mandatory Work Summary (files created, key decisions, OpenAPI ambiguities).
-'''
 
-[features]
-shell_tool = false
+Use the shell only to read and search files. Do not run tests, scripts, or other commands.
+'''

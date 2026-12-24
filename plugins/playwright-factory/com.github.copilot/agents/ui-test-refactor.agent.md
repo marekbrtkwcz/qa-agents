@@ -1,6 +1,5 @@
 ---
 name: ui-test-refactor
-title: UI Test Refactor
 description: Refactor a single working Playwright UI spec into production architecture (Page Objects, UI Components, Factories, Fixtures) without changing behavior.
 tools:
   - read

@@ -30,7 +30,7 @@ export interface PackageJson {
   version: string;
   description: string;
   license: string;
-  author?: string;
+  author: string;
   repository?: { url?: string } | string;
 }
 

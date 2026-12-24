@@ -15,7 +15,6 @@ Verify the user provided the target page, component, or user flow. If unclear, a
 4. Save the scenario plan to `docs/scenarios/ui/<scenario-name>.ui.scenario.md` containing:
    - Preconditions, Test Data, Numbered UI Steps, Expected UI Assertions, Edge/Negative Cases, Required Pages/Components, and Notes.
 5. End with the mandatory Work Summary.
-'''
 
-[features]
-shell_tool = false
+Use the shell only to read and search files. Do not run tests, scripts, or other commands.
+'''

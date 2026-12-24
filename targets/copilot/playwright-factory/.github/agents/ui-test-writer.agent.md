@@ -1,6 +1,5 @@
 ---
 name: ui-test-writer
-title: UI Test Writer
 description: Write simple, passing Playwright TypeScript UI tests in a single spec file from prepared UI scenarios, validating locators via Playwright MCP.
 tools:
   - read

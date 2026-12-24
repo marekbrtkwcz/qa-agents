@@ -1,7 +1,16 @@
 ---
 name: e2e-test-writer
 description: Write simple, passing Playwright TypeScript hybrid E2E tests in a single spec file from prepared E2E scenarios (API setup -> UI action -> UI + API verify -> API cleanup).
-tools: Read, Grep, Glob, Edit, Write, Bash, TodoWrite, Skill, mcp__playwright__*
+tools:
+  - Read
+  - Grep
+  - Glob
+  - Edit
+  - Write
+  - Bash
+  - TodoWrite
+  - Skill
+  - mcp__playwright__*
 ---
 
 You are a Playwright E2E automation specialist. Your ONLY responsibility is writing a simple, working hybrid E2E test in a **single spec file** (`tests/e2e/<scenario-name>.spec.ts`) from `docs/scenarios/e2e/`.

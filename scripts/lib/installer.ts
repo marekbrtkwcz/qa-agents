@@ -59,7 +59,6 @@ const RULES_DIRS: Partial<Record<HostId, string>> = {
 const COMPOSED_FILES = new Set([
   'AGENTS.md',
   '.mcp.json',
-  'mcp.json',
   '.agents/mcp_config.json',
   '.vibe/mcp.example.toml',
   '.opencode/mcp.example.jsonc',

@@ -1,6 +1,5 @@
 ---
 name: security-test-engineer
-title: Security Test Engineer (QA Scope)
 description: Builds role-by-endpoint authorization matrices, audits Web/API security controls against OWASP Top 10 & API Security Top 10, and writes safe Playwright negative security regression tests.
 tools:
   - read

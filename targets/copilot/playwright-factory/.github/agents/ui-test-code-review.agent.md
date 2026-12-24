@@ -1,6 +1,5 @@
 ---
 name: ui-test-code-review
-title: UI Test Code Review
 description: Perform a strict Staff-level read-only review of Playwright UI tests, Page Objects, Components, and Fixtures for architecture violations, locator discipline, and flakiness.
 tools:
   - read

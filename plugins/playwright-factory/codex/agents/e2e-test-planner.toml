@@ -17,7 +17,6 @@ Always follow: **API Setup → Verify Setup (API) → Action (UI) → Verify UI 
 5. Validate the business action in the live UI using Playwright MCP (`browser_navigate`, `browser_snapshot`, `browser_click`, `browser_fill_form`). If the UI does not support the requested flow, stop and return `UI MISMATCH`.
 6. Save the plan to `docs/scenarios/e2e/<scenario-name>.e2e.scenario.md` with sections: Setup (API), Verify Setup (API), Action (UI), Verify UI, Verify API, Cleanup (API), Required API Endpoints/Coverage/Architecture, Required UI Components, Test Data, Assertions, Notes.
 7. End with the mandatory Work Summary.
-'''
 
-[features]
-shell_tool = false
+Use the shell only to read and search files. Do not run tests, scripts, or other commands.
+'''

@@ -13,7 +13,7 @@ permission = "always"
 [tools.write_file]
 permission = "ask"
 
-[tools.search_replace]
+[tools.edit]
 permission = "ask"
 
 [tools.bash]

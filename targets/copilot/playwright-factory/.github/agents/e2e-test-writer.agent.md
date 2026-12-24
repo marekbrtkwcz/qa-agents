@@ -1,6 +1,5 @@
 ---
 name: e2e-test-writer
-title: E2E Test Writer
 description: Write simple, passing Playwright TypeScript hybrid E2E tests in a single spec file from prepared E2E scenarios (API setup -> UI action -> UI + API verify -> API cleanup).
 tools:
   - read

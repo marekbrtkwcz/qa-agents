@@ -1,6 +1,5 @@
 ---
 name: e2e-test-planner
-title: E2E Test Planner
 description: Plan hybrid end-to-end tests combining API setup, UI business action, UI verification, API verification, and API cleanup. Validates OpenAPI, API coverage, and live UI via Playwright MCP. Never writes code.
 tools:
   - read

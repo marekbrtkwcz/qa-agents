@@ -66,6 +66,21 @@ flowchart LR
 | **Rules** | `.github/instructions/<slug>.instructions.md` | `.claude/rules/<slug>.md` | `.agents/rules/<slug>.md` + `AGENTS.md` | `.agents/rules/<slug>.md` + `AGENTS.md` | `.vibe/rules/<slug>.md` + `AGENTS.md` | `.opencode/rules/<slug>.md` + `AGENTS.md` |
 | **MCP Config** | Printed hint | `.mcp.json` | Printed `codex mcp add` command | `mcp_config.json` | `config.toml` snippet | `opencode.jsonc` snippet |
 
+## Plugin Layout
+
+`plugins/<bundle>/` is one directory that several hosts load, each reading its own files:
+
+| Host | Agents | MCP servers |
+| --- | --- | --- |
+| Claude Code | `agents/*.md` | `.mcp.json` |
+| GitHub Copilot | `com.github.copilot/agents/*.agent.md` | `mcp.json` |
+| OpenAI Codex | Not supported in plugins; copy `codex/agents/*.toml` to `.codex/agents/` | `mcp.json` |
+| Google Antigravity | `agents/*.md` | `mcp.json` or `mcp_config.json` |
+
+Claude Code plugins cannot ship rules. Use `qa-agents install` when you want the rules there.
+
+Read-only agents are enforced by tool lists or permissions in every host except Codex. A Codex agent file cannot set its own sandbox, so there the limit is an instruction only.
+
 ## Local CLI Installer
 
 Link once inside the `qa-agents` repository:

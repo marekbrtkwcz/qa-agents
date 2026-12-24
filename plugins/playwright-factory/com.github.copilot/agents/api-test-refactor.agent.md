@@ -1,6 +1,5 @@
 ---
 name: api-test-refactor
-title: API Test Refactor
 description: Refactor a single working Playwright API spec into production-ready layered architecture (APIRequest, APISteps, Zod models, Faker factories, HTTP constants, fixtures) while preserving behavior.
 tools:
   - read

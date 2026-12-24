@@ -1,6 +1,5 @@
 ---
 name: k6-performance-engineer
-title: Grafana k6 Performance Engineer
 description: Designs, writes, validates, and analyzes Grafana k6 load, stress, spike, soak, and capacity tests tied to SLO thresholds.
 tools:
   - read

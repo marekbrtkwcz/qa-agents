@@ -1,6 +1,8 @@
 {
   "name": "qa-agents",
-  "displayName": "QA Agents — Test Automation Toolkit",
+  "owner": {
+    "name": "Marek Bortkiewicz"
+  },
   "version": "0.1.0",
   "description": "Standalone multi-agent test automation toolkit (Playwright + TS, QA automation, Grafana k6, Security) for GitHub Copilot, Claude Code, OpenAI Codex, Google Antigravity, Mistral Vibe CLI, and OpenCode.",
   "plugins": [

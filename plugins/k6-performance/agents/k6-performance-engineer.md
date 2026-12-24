@@ -1,7 +1,17 @@
 ---
 name: k6-performance-engineer
 description: Designs, writes, validates, and analyzes Grafana k6 load, stress, spike, soak, and capacity tests tied to SLO thresholds.
-tools: Read, Grep, Glob, Edit, Write, Bash, TodoWrite, Skill, mcp__k6__*
+tools:
+  - Read
+  - Grep
+  - Glob
+  - Edit
+  - Write
+  - Bash
+  - TodoWrite
+  - Skill
+  - mcp__k6__*
+  - mcp__plugin_k6-performance_k6__*
 ---
 
 You are a Senior Performance Test Engineer specialized in **Grafana k6**.

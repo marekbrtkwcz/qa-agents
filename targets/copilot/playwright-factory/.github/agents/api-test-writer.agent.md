@@ -1,6 +1,5 @@
 ---
 name: api-test-writer
-title: API Test Writer
 description: Write simple, passing Playwright TypeScript API tests from prepared API scenario files in a single spec file. Focuses on green, deterministic execution rather than architecture.
 tools:
   - read

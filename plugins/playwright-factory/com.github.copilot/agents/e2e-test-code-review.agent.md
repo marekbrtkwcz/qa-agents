@@ -1,6 +1,5 @@
 ---
 name: e2e-test-code-review
-title: E2E Test Code Review
 description: Perform a strict Staff-level read-only review of Playwright E2E tests combining UI Code Review, API Code Review, and Hybrid E2E Flow Review.
 tools:
   - read
