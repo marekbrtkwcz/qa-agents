@@ -87,10 +87,11 @@
   "scripts": {
     "test": "playwright test",
     "test:list": "playwright test --list --pass-with-no-tests",
+    "test:unit": "playwright test --project=unit",
     "test:ui": "playwright test tests/ui --project=ui",
     "test:api": "playwright test tests/api --project=api",
     "test:e2e": "playwright test tests/e2e --project=e2e",
-    "test:all": "playwright test --project=api --project=ui --project=e2e",
+    "test:all": "playwright test --project=unit --project=api --project=ui --project=e2e",
     "test:headed": "playwright test --headed",
     "test:debug": "playwright test --debug",
     "test:report": "playwright show-report",
@@ -193,6 +194,11 @@ import { type APIRequestContext, type APIResponse, test as base } from '@playwri
 const isLoggerEnabled = process.env.LOGGER === 'true';
 const HTTP_METHODS = ['get', 'post', 'put', 'patch', 'delete', 'head', 'fetch'] as const;
 
+function statusIcon(status: number): string {
+  if (status >= 500) return '❌';
+  return status >= 400 ? '⚠️' : '✅';
+}
+
 function wrapRequest(ctx: APIRequestContext): APIRequestContext {
   return new Proxy(ctx, {
     get(target, prop: string) {
@@ -204,7 +210,10 @@ function wrapRequest(ctx: APIRequestContext): APIRequestContext {
           )[prop](url, options);
           if (isLoggerEnabled) {
             const elapsed = Date.now() - started;
-            console.log(`[API] ${prop.toUpperCase()} ${response.url()} -> ${response.status()} (${elapsed}ms)`);
+            const status = response.status();
+            console.log(
+              `${statusIcon(status)} [API] ${prop.toUpperCase()} ${response.url()} -> ${status} (${elapsed}ms)`,
+            );
           }
           return response;
         };
@@ -283,6 +292,10 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   projects: [
+    {
+      name: 'unit',
+      testDir: './tests/unit',
+    },
     {
       name: 'api',
       testDir: './tests/api',
