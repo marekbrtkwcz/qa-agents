@@ -133,4 +133,4 @@ module.exports = () => {
 - **Random values**: inject a seeded generator rather than mocking `Math.random` globally, so the seam is visible in the signature.
 - **UUIDs**: assert shape (`expect(id).toMatch(UUID_RE)`) rather than value, or inject an id factory.
 - **Sort stability**: two records with identical timestamps sort unpredictably. Give fixtures distinct instants.
-- **Animation**: prefer disabling animations at the config level over waiting them out. See `running-visual-regression-tests`.
+- **Animation**: prefer disabling animations at the config level over waiting them out.

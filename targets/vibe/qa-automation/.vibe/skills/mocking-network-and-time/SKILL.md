@@ -151,9 +151,8 @@ Use `./resources/mocking-decision-record.md`.
 ## Related Skills
 
 - `testing-api-contracts` - when the mock needs a drift guard against the real specification
-- `playwright-automation-engineer-ts` agent - when the stub is part of a wider browser test being written or refactored
-- `api-playwright-test-developer` - when the API side of the flow is under construction
-- `writing-unit-tests` - when the question is about test doubles at the module boundary rather than the network
+- `ui-test-writer` agent (`playwright-factory` bundle) - when the stub is part of a wider browser test being written
+- `api-test-writer` agent (`playwright-factory` bundle) - when the API side of the flow is under construction
 - `stabilizing-flaky-tests` - when nondeterminism remains after the network and clock are controlled
 - `unslop-tests` - when the suite is mock-heavy and may be proving nothing
 

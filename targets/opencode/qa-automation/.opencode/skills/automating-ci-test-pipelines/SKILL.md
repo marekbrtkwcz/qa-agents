@@ -1,6 +1,6 @@
 ---
 name: automating-ci-test-pipelines
-description: 'Builds and tunes the CI jobs (GitHub Actions, GitLab CI, or similar) that run automated test suites: which suite runs on which trigger (PR smoke, full on merge, nightly matrix), sharding with merged reports, dependency and browser caching, trace and report artifacts with retention, a CI-only retry policy whose flakes are reported, running old and new suites side by side during a migration, separate performance and visual jobs, and a runtime budget that keeps feedback fast. Use when adding a test suite to CI, when the pipeline is too slow, when a failure in CI cannot be debugged because no trace or report was kept, when shards produce separate reports, or when suites need splitting by trigger. For merge-blocking gates, use generating-quality-gate-workflows.'
+description: 'Builds and tunes the CI jobs (GitHub Actions, GitLab CI, or similar) that run automated test suites: which suite runs on which trigger (PR smoke, full on merge, full nightly run), sharding with merged reports, dependency and browser caching, trace and report artifacts with retention, a CI-only retry policy whose flakes are reported, running old and new suites side by side during a migration, separate performance and visual jobs, and a runtime budget that keeps feedback fast. Use when adding a test suite to CI, when the pipeline is too slow, when a failure in CI cannot be debugged because no trace or report was kept, when shards produce separate reports, or when suites need splitting by trigger. Does not define merge-blocking policy.'
 argument-hint: 'The suites and runners, the CI provider, current pipeline duration and pain points, and the triggers available (PR, merge, schedule, release)'
 user-invocable: true
 ---
@@ -11,17 +11,16 @@ Use this skill to make test suites run in CI quickly, predictably, and in a way 
 
 Two pipelines are common and both fail their users. One runs the whole end-to-end suite on every push, takes forty minutes, and gets bypassed. The other is fast because it keeps nothing: a red job with no trace, no report, and a log that ends at "1 failed". The target is a pipeline where the fast job answers "did I break the obvious things" in minutes, the full job answers "is main healthy" before the next merge, and every failure ships its own evidence.
 
-## Boundary with generating-quality-gate-workflows
+## Scope
 
-- **This skill**: how tests *run* in CI. Trigger layering, sharding, caching, artifacts, retries reporting, overlapping suites during migration, performance and visual job setup, runtime.
-- **`generating-quality-gate-workflows`**: what *blocks*. The quality contract, severity policy, required checks, soft gates, diff coverage, sticky PR comments, waivers.
+This skill covers how tests *run* in CI: trigger layering, sharding, caching, artifacts, retry reporting, overlapping suites during migration, performance and visual job setup, and runtime.
 
-When both are in play, design the jobs here and hand the list of jobs to the gate skill to decide which become required checks. A job built here is not a gate until branch protection says so.
+It does not decide what *blocks* a merge: required checks, severity policy, and waivers are the team's decision. Design the jobs here and hand over the list, so the team can choose which become required. A job built here is not a gate until branch protection says so.
 
 ## When NOT to Use
 
 - the tests themselves are flaky: fix them with `stabilizing-flaky-tests`; CI retries only contain the damage
-- the question is which tests to run for this specific change: `analyzing-regression-scope` and `scoping-change-relevance` produce the selection; this skill runs it
+- the question is which tests to run for this specific change: make that selection first; this skill runs it
 
 ## Operating Principles
 
@@ -46,7 +45,7 @@ Default layering; adjust to the inventory. `./resources/suite-layering.md` has t
 | --- | --- | --- |
 | Pull request | lint, typecheck, unit, component, API; E2E `@smoke` on one browser; E2E for touched areas when path filters exist | under 10 minutes |
 | Merge to main | full E2E on the primary browser, sharded; contract tests | under 20 minutes |
-| Nightly / scheduled | cross-browser and device projects, `@slow`, long data-heavy flows, quarantined tests (non-blocking) | as needed, results by morning |
+| Nightly / scheduled | device and role projects, `@slow`, long data-heavy flows, quarantined tests (non-blocking) | as needed, results by morning |
 | Release candidate | smoke against the deployed environment, performance regression check, visual suite if not on PR | agreed with release owner |
 
 Rules: a suite that never runs on any trigger is dead; a suite on every trigger is the slow pipeline. If the PR job cannot fit its budget, shrink its selection before adding hardware.
@@ -82,7 +81,7 @@ Shard when one machine at full workers exceeds the layer's budget. Each shard wr
 ### Phase 4: Cache and set up once
 
 - dependencies: the provider's package-manager cache keyed on the lockfile
-- browsers: either cache `~/.cache/ms-playwright` keyed on the Playwright version (and still run `npx playwright install-deps` on a hit, since OS packages are not in that cache), or run in the official Playwright container image pinned to the same version. Measure both; a cache restore is not always faster than a download.
+- browsers: either cache `~/.cache/ms-playwright` keyed on the Playwright version (and still run `npx playwright install-deps chromium` on a hit, since OS packages are not in that cache), or run in the official Playwright container image pinned to the same version. Measure both; a cache restore is not always faster than a download.
 - build the app once per pipeline and pass it to test jobs as an artifact, instead of building in every shard
 - cancel superseded runs on the same branch (a concurrency group) so a new push does not queue behind the old one
 
@@ -102,14 +101,14 @@ Never upload `.auth/` or any `storageState` file; it holds live session tokens.
 With CI retries on, a test can fail, pass on retry, and the job goes green. Make that visible:
 
 - the HTML and merged reports mark such tests as `flaky`; link the report from the job summary
-- export the JSON or JUnit result and feed flaky counts into the flake list (`analyzing-quality-metrics` defines flake rate; `tracking-quality-trends` keeps the series)
+- export the JSON or JUnit result and feed flaky counts into the flake list that `stabilizing-flaky-tests` works from
 - keep retries at 2 or fewer; a project or test with a higher override is a finding for `stabilizing-flaky-tests`
 
 ### Phase 7: Special jobs
 
-- **Visual regression**: run in the same pinned container that generated the baselines; upload expected, actual, and diff images on failure. Baseline policy is owned by `running-visual-regression-tests`.
-- **Performance**: a separate job on a dedicated or consistent runner, not alongside sharded E2E on shared runners; store each run's summary as an artifact so the next run can compare. Thresholds and workload come from `testing-performance-and-load`.
-- **Migration overlap**: run the old and new suites as separate jobs with separate reports while slices move; delete the old job's coverage slice by slice. See `./resources/suite-layering.md` for the overlap pattern and `migrating-tests-to-playwright` for the parity gate.
+- **Visual regression**: run in the same pinned container that generated the baselines; upload expected, actual, and diff images on failure. Update baselines only in a reviewed change.
+- **Performance**: a separate job on a dedicated or consistent runner, not alongside sharded E2E on shared runners; store each run's summary as an artifact so the next run can compare. Thresholds and workload come from `k6-performance-testing` (`k6-performance` bundle).
+- **Migration overlap**: run the old and new suites as separate jobs with separate reports while slices move; delete the old job's coverage slice by slice. See `./resources/suite-layering.md` for the overlap pattern and the parity check.
 - **Against deployed environments**: no `webServer`; `BASE_URL` from the environment's variables; secrets from the CI secret store, scoped to that job.
 
 ### Phase 8: Hold the budget
@@ -146,14 +145,9 @@ Before calling it done:
 
 ## Related Skills
 
-- `generating-quality-gate-workflows` - which of these jobs block, the severity policy, and soft gates
+- `diagnosing-test-failures` - when a job fails and the cause is not known yet
+- `k6-performance-testing` (`k6-performance` bundle) - the workload and thresholds of the performance job
 - `stabilizing-flaky-tests` - for the tests the retry report identifies
-- `designing-test-automation-architecture` - tags, projects, and suite layers that the trigger matrix selects on
-- `running-visual-regression-tests` - baseline containers and the visual review workflow
-- `testing-performance-and-load` - the performance regression check this pipeline runs
-- `migrating-tests-to-playwright` - parity gates for the slices moving between the old and new jobs
-- `analyzing-quality-metrics` - suite duration, queue time, and flake rate definitions
-- `scoping-change-relevance` - path filters for expensive jobs
 
 ## Definition of Done
 

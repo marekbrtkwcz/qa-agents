@@ -178,12 +178,9 @@ Lead with what is broken, not with what you read.
 
 ## Related Skills
 
-- `writing-unit-tests` - the authoring workflow. Use it to write the tests, use this skill to judge them afterwards
-- `writing-unit-tests-quick` - the compact authoring path for routine tests
-- `test-driven-development` - when the test should come first, which removes several of these patterns by construction
-- `designing-test-data` - when the fixtures and boundary values need real design
-- `code-review-advanced` - the broader review; this skill is its test lens
-- `static-code-analysis-typescript` - when the production code, not the test, is the real problem
+- `stabilizing-flaky-tests` - when a test passes and fails on the same commit
+- `diagnosing-test-failures` - when a test fails and the cause is not known yet
+- `mocking-network-and-time` - when over-mocking needs a better boundary
 
 ## Definition of Done
 

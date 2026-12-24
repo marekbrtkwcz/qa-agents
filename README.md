@@ -9,7 +9,7 @@ A standalone, single-source **test automation toolkit** for AI coding agents —
 - **Mistral Vibe CLI**
 - **OpenCode**
 
-Built with pure **TypeScript ESM** (`"type": "module"`, Node.js `>=22.18`, zero CommonJS) and distributed locally via `npm link` (`qa-agents install`) without publishing to npm, alongside native plugin marketplaces for Claude Code, GitHub Copilot, and OpenAI Codex.
+Built with pure **TypeScript ESM** (`"type": "module"`, Node.js `>=26`, zero CommonJS) and distributed locally via `npm link` (`qa-agents install`) without publishing to npm, alongside native plugin marketplaces for Claude Code, GitHub Copilot, and OpenAI Codex.
 
 ---
 
@@ -110,7 +110,9 @@ npm run validate    # Validate src/ frontmatter, schemas, capabilities, and bund
 npm run build       # Regenerate plugins/, targets/, rules/, marketplaces, catalog/, README.md
 npm run check       # Verify generated outputs match src/ (zero drift)
 npm run lint        # Run typecheck + validate + check
-npm test            # Run the installer tests in temporary directories
+npm test            # Run the tests
+npm run deps:check  # List dependencies that have a newer version
+npm run deps:update # Update all dependencies to the latest versions
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for how to add new skills, agents, commands, rules, or bundles.

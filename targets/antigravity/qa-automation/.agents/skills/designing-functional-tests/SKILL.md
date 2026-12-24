@@ -127,9 +127,9 @@ For small changes or bug fixes, produce:
 
 Before finishing, decide what should happen next:
 
-- send risky edge cases into the `/qa-strategy` prompt for adversarial expansion
-- send stable, repeatable scenarios into the `/test-generator` or `/playwright-generate-test` prompts
-- send requirements-heavy work into `requirements-test-coverage-mapper` when traceability matters more than step-by-step execution
+- list risky edge cases that deserve deeper exploratory testing
+- hand stable, repeatable scenarios over for automation: `/plan-api-tests`, `/plan-ui-tests`, or `/plan-e2e-tests` (`playwright-factory` bundle)
+- when traceability matters more than step-by-step execution, add a table that maps each requirement to its test cases
 
 ## Output Standards
 
@@ -158,7 +158,6 @@ Good output is handoff-ready, not just impressive-looking.
 
 ## Related Skills
 
-- `requirements-test-coverage-mapper` - when traceability to PRD, stories, or AC is the main deliverable
 - `reporting-bugs` - when the task has shifted from planning to documenting a defect
 - `auditing-accessibility` - when coverage needs a deeper accessibility pass instead of smoke checks
 

@@ -12,7 +12,7 @@ npx playwright test tests/checkout.spec.ts --grep "applies the discount" --retri
 npx playwright test --last-failed --retries=0
 
 # One browser project, when only one fails
-npx playwright test --project=webkit --grep "applies the discount" --retries=0
+npx playwright test --project=chromium --grep "applies the discount" --retries=0
 
 # Record a trace for every run, then open it
 npx playwright test tests/checkout.spec.ts --grep "applies the discount" --trace on --retries=0

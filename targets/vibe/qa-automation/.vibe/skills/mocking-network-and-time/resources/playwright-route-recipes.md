@@ -117,7 +117,7 @@ Rules for HAR files:
 
 - set `notFound: 'abort'`, never `'fallback'`, or a stale HAR will quietly hit the real API in CI
 - scope the `url` filter so the HAR holds only the API surface, not fonts and images
-- strip tokens, cookies, and personal data before committing (see `handling-sensitive-test-data`)
+- strip tokens, cookies, and personal data before committing
 - record the refresh command and the recording date in the fixtures README
 - treat a HAR older than the API's release cadence as expired
 

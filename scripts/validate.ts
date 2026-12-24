@@ -12,9 +12,11 @@ import {
   listSkills,
   loadBundles,
   rel,
+  srcRoot,
 } from './lib/collection.ts';
 import { CAPABILITIES } from './lib/hosts.ts';
 import { createLogger } from './lib/log.ts';
+import { findMissingResources, findReferences } from './lib/references.ts';
 import type { Capability } from './lib/types.ts';
 
 const log = createLogger('validate');
@@ -285,6 +287,20 @@ for (const c of commandNames) if (!assignedCommands.has(c)) errors.push(`Unassig
 for (const a of agentNames) if (!assignedAgents.has(a)) errors.push(`Unassigned agent: '${a}'`);
 for (const r of ruleNames) if (!assignedRules.has(r)) errors.push(`Unassigned rule: '${r}'`);
 for (const p of packNames) if (!assignedPacks.has(p)) errors.push(`Unassigned pack: '${p}'`);
+
+// 8. References between skills, agents, and commands
+for (const file of listFiles(srcRoot).filter((f) => f.endsWith('.md'))) {
+  const text = fs.readFileSync(path.join(srcRoot, file), 'utf8');
+  for (const { name, line } of findReferences(text)) {
+    if (!seenNames.has(name)) errors.push(`src/${file}:${line}: refers to '${name}', which does not exist`);
+  }
+  const skillDir = /^skills\/[^/]+/.exec(file)?.[0];
+  if (skillDir) {
+    for (const link of findMissingResources(text, path.join(srcRoot, skillDir))) {
+      errors.push(`src/${file}: missing file './${link}'`);
+    }
+  }
+}
 
 // Unused Capability type reference check
 const _capCheck: Capability = 'read';

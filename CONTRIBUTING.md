@@ -20,5 +20,5 @@ Edit only files in `src/`, `bundles.yaml`, `docs/`, `scripts/`, or `tests/`. Nev
 ## TypeScript Scripting Standards
 
 - All scripts in `scripts/` use pure **ESM** (`"type": "module"`, no CommonJS).
-- Use `import type` for type-only imports and explicit `.ts` extensions on relative imports so scripts execute natively on Node.js (`>=22.18`) without a compile step.
+- Use `import type` for type-only imports and explicit `.ts` extensions on relative imports so scripts execute natively on Node.js (`>=26`) without a compile step.
 - Verify with `npm run typecheck`.

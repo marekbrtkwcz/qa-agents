@@ -30,7 +30,7 @@ Retention numbers are starting points. Match the longest one to how far back peo
 
 - `.auth/` directories and any `storageState` JSON: they contain live cookies and tokens
 - `.env` files or anything carrying secrets
-- full database dumps or production-derived data (see `handling-sensitive-test-data`)
+- full database dumps or production-derived data
 - `node_modules` or browser binaries as artifacts (that is what caches are for)
 
 Traces and videos record what the page showed, including any real data a test against a shared environment displayed. Against environments with real personal data, shorten retention or turn videos off, and say so in the suite README.

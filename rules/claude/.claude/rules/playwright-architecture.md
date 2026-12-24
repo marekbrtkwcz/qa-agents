@@ -38,4 +38,5 @@ Prioritize readability, maintainability, stability (low flaky rate), and clear s
 ## Strict TypeScript & Execution
 
 - Strict TypeScript: no `any`, explicit return types on public methods, `readonly` for immutable fields.
+- Chromium is the only browser for tests and for live UI inspection. Do not add Firefox, WebKit, or branded-browser projects unless the user asks.
 - Prefer npm scripts (`npm test`, `npm run test:api`, `npm run test:ui`, `npm run test:e2e`) over raw CLI commands.

@@ -358,12 +358,12 @@ export function applyPlan(root: string, plan: Plan): void {
   }
 }
 
-/** Manual steps for tools whose MCP config we do not edit. */
+/** Manual steps left after an install: MCP configs we do not edit, and the browser download. */
 export function mcpHints(hosts: HostId[], bundleNames: string[], isGlobal: boolean): string[] {
   const servers = serversFor(bundleNames);
   if (servers.length === 0) return [];
   const commandLine = (s: McpServerConfig): string => [s.command, ...(s.args ?? [])].join(' ');
-  return hosts.flatMap((host) => {
+  const hints = hosts.flatMap((host) => {
     switch (host) {
       case 'claude':
         return isGlobal
@@ -383,4 +383,8 @@ export function mcpHints(hosts: HostId[], bundleNames: string[], isGlobal: boole
         return [];
     }
   });
+  if (servers.some((s) => s.name === 'playwright')) {
+    hints.push('all tools: run `npx -y @playwright/mcp@latest install-browser chromium` once to download the browser');
+  }
+  return hints;
 }

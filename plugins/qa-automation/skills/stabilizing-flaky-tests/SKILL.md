@@ -14,8 +14,8 @@ A flake is a defect in the feedback system. Once a suite is known to lie occasio
 ## When NOT to Use
 
 - the test fails every run: it is broken, not flaky. Use the `fix-tests` command.
-- the instability is a pixel diff that changes run to run: start with `running-visual-regression-tests`, which owns rendering determinism.
-- the only question is how many tests are flaky and whether it is getting better: use `analyzing-quality-metrics`.
+- the instability is a pixel diff that changes run to run: fix rendering determinism first (pinned container, fonts, disabled animations).
+- the only question is how many tests are flaky and whether it is getting better: report the flake rate over time; this skill fixes individual flakes.
 
 ## Operating Principles
 
@@ -32,7 +32,7 @@ A flake is a defect in the feedback system. Once a suite is known to lie occasio
 
 Start from evidence, not memory.
 
-- From CI history, list tests with both a pass and a fail on the same commit in the last 14 or 30 days. That is the flake definition `analyzing-quality-metrics` uses; keep it, so before and after numbers compare.
+- From CI history, list tests with both a pass and a fail on the same commit in the last 14 or 30 days. The flake rate is their share of all tests in scope. Keep the same definition and window, so before and after numbers compare.
 - Rank by flake count. A short head of tests usually produces most of the noise; fix those first.
 - For each target, record the observed failure rate, the first-seen date, and the failure messages. Different messages from one test often mean two causes.
 
@@ -109,7 +109,7 @@ Keep the flaky test in the suite, quarantined; deleting it to get green removes 
 
 ### Phase 6: Record and measure
 
-For each test, fill in `./resources/flake-record-template.md`: class, evidence, fix, proof, or quarantine details. Then report the before and after flake rate for the scope, together with the quarantine count, because a flake rate that fell through quarantining is not an improvement. `analyzing-quality-metrics` has the definitions; `tracking-quality-trends` keeps the series.
+For each test, fill in `./resources/flake-record-template.md`: class, evidence, fix, proof, or quarantine details. Then report the before and after flake rate for the scope, together with the quarantine count, because a flake rate that fell through quarantining is not an improvement. Use the flake rate definition from the first step.
 
 ## Common Failure Modes
 
@@ -151,13 +151,8 @@ For each test, fill in `./resources/flake-record-template.md`: class, evidence, 
 
 - `mocking-network-and-time` - when the cause is an external service, the clock, or the timezone
 - `unslop-tests` - when the flaky test also proves little; retries and hardcoded waits are tells it flags
-- `analyzing-quality-metrics` - the flake rate and quarantine definitions used for before and after
-- `tracking-quality-trends` - to keep the flake rate as a series rather than a single reading
-- `governing-quality-waivers` - when a quarantine is a waiver that needs the same owner and expiry discipline
 - `automating-ci-test-pipelines` - retry reporting, trace artifacts, and the non-blocking quarantine job
-- `designing-test-automation-architecture` - when the flakes come from the suite's design, such as shared accounts or a data strategy with no isolation
 - `reporting-bugs` - when the flake is a race in the application
-- `writing-unit-tests` - its `flaky-test-triage` resource covers the unit-level version of the same problem
 - `diagnosing-test-failures` - when the test fails on every run rather than intermittently
 
 ## Definition of Done

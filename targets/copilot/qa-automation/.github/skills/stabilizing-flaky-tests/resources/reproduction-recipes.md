@@ -35,7 +35,7 @@ Notes:
 
 ```bash
 docker run --rm -v "$(pwd):/work" -w /work -e CI=true \
-  mcr.microsoft.com/playwright:v<same-version>-noble \
+  mcr.microsoft.com/playwright:v<same-version>-resolute \
   npx playwright test tests/checkout.spec.ts --repeat-each=20 --retries=0
 ```
 

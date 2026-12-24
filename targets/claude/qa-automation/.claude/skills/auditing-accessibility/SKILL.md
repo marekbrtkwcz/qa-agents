@@ -1,6 +1,6 @@
 ---
 name: auditing-accessibility
-description: 'Performs webpage and user-flow accessibility audits against WCAG 2.2: an automated axe-core pass, manual keyboard, screen-reader and visual checks, findings mapped to exact success criteria, prioritized remediation, and stakeholder-ready summaries. Use when auditing accessibility on a URL or flow, triaging suspected a11y issues, or producing technical findings with practical next steps. For a sign-off record of a pass already done, use attesting-manual-verification.'
+description: 'Performs webpage and user-flow accessibility audits against WCAG 2.2: an automated axe-core pass, manual keyboard, screen-reader and visual checks, findings mapped to exact success criteria, prioritized remediation, and stakeholder-ready summaries. Use when auditing accessibility on a URL or flow, triaging suspected a11y issues, or producing technical findings with practical next steps.'
 argument-hint: 'URL or flow, scope mode, auth context if needed, and whether you want quick triage or a full audit'
 user-invocable: true
 ---
@@ -168,9 +168,6 @@ If the user does not specify, default to the technical report.
 
 - `designing-functional-tests` - when the audit should expand into manual regression coverage
 - `reporting-bugs` - when individual findings need to be split into defect tickets
-- `requirements-test-coverage-mapper` - when accessibility requirements must be traced systematically across a feature set
-- `attesting-manual-verification` - when the manual or assistive-technology pass must be recorded as dated sign-off evidence
-- `running-visual-regression-tests` - when the concern is appearance rather than semantics or operability
 
 ## Definition of Done
 

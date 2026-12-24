@@ -159,7 +159,7 @@ function main(): void {
 
   const hints = installing ? mcpHints(tools, bundleNames, isGlobal) : [];
   if (hints.length) {
-    log.intro('MCP servers to connect by hand');
+    log.intro('Finish the MCP setup by hand');
     for (const hint of hints) log.info(hint);
   }
 }

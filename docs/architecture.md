@@ -18,7 +18,7 @@ All content is authored once in host-neutral Markdown and YAML under `src/` and 
 1. **Single Source of Truth (`src/`):** No copy-pasted prompts per tool. Tool-specific formats (`.agent.md`, `.toml`, `.instructions.md`, `plugin.json`, `marketplace.json`) are generated deterministically by `scripts/build.ts`.
 2. **Host-Neutral & Model-Agnostic:** Agents declare abstract `capabilities` (`read`, `search`, `edit`, `execute`, `web`, `agent`, `todo`) and `mcp` servers (`playwright`, `k6`), never IDE-specific tool names or hardcoded model versions.
 3. **Progressive Disclosure:** Core rules stay lean; detailed checklists, templates, and reference guides live in `SKILL.md` + `resources/` so agents load them only when needed.
-4. **Pure TypeScript ESM Tooling:** All build, validation, and installation scripts use `"type": "module"` and run natively on Node.js (`>=22.18`) with strict type-checking (`tsc --noEmit`) and zero CommonJS.
+4. **Pure TypeScript ESM Tooling:** All build, validation, and installation scripts use `"type": "module"` and run natively on Node.js (`>=26`) with strict type-checking (`tsc --noEmit`) and zero CommonJS.
 5. **Local-First Distribution:** Install into any project or globally (`~/`) using `npm link` (`qa-agents install ...`) without publishing to the npm registry, alongside native plugin marketplaces for Claude Code, GitHub Copilot, and OpenAI Codex.
 
 ## Build & Distribution Flow

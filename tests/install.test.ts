@@ -67,6 +67,12 @@ test('should keep a user MCP server that has the same name as ours', () => {
   assert.deepEqual(servers('.mcp.json'), ['playwright']);
 });
 
+test('should run Playwright MCP on Chromium and say how to download it', () => {
+  assert.match(ok('install', '--tools', 'claude'), /install-browser chromium/);
+  assert.deepEqual(JSON.parse(read('.mcp.json')).mcpServers.playwright.args.slice(-2), ['--browser', 'chromium']);
+  assert.doesNotMatch(ok('install', '--tools', 'claude', '--bundles', 'k6-performance'), /install-browser/);
+});
+
 test('should list MCP servers from all bundles in example files', () => {
   ok('install', '--tools', 'vibe,opencode');
   for (const file of ['.vibe/mcp.example.toml', '.opencode/mcp.example.jsonc']) {

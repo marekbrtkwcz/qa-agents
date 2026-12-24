@@ -127,7 +127,6 @@ When useful, end with one or more of these:
 
 - `designing-functional-tests` - when the defect needs new manual coverage or regression updates
 - `auditing-accessibility` - when the report is centered on WCAG or assistive-technology failures
-- `requirements-test-coverage-mapper` - when a bug reveals a larger coverage gap against stated requirements
 - `diagnosing-test-failures` - when the root cause is not yet known, or a failing test must be classified as app defect, test bug, or environment before reporting
 
 ## Definition of Done

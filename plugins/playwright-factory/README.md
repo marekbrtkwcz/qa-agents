@@ -53,5 +53,5 @@ qa-agents install --bundles playwright-factory --tools all
 
 ## MCP Servers
 
-- `playwright`: `npx -y @playwright/mcp@latest`
+- `playwright`: `npx -y @playwright/mcp@latest --browser chromium`
 

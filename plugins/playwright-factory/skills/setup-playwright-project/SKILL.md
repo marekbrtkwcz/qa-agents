@@ -1,6 +1,6 @@
 ---
 name: setup-playwright-project
-description: "Set up a production-ready Playwright + TypeScript test automation project from scratch. Creates the layered src/{api,ui,fixtures,data,utils} and tests/{api,ui,e2e} layout, tsconfig path aliases, npm scripts, dotenv, chalk, faker, zod, HTTP status constants, APIRequest wrapper, split+merged fixtures with request logger, playwright.config.ts projects, .gitignore, and .env templates. Use when initializing or scaffolding a new Playwright TypeScript repository."
+description: "Set up a production-ready Playwright + TypeScript test automation project from scratch. Creates the layered src/{api,ui,fixtures,data,utils} and tests/{api,ui,e2e} layout, tsconfig path aliases, npm scripts, Biome, dotenv, faker, zod, HTTP status constants, APIRequest wrapper, split+merged fixtures with request logger, playwright.config.ts projects, .gitignore, and .env templates. Use when initializing or scaffolding a new Playwright TypeScript repository."
 user-invocable: true
 ---
 
@@ -19,22 +19,30 @@ Create the following directories (with `.gitkeep` in empty leaf directories):
 - `docs/openapi`
 - `docs/scenarios/{api,ui,e2e}`
 
-## Step 2: Configure `tsconfig.json` & `package.json`
+## Step 2: Install Dependencies
 
-1. Create `tsconfig.json` with strict mode, `target: "ES2023"`, `module: "NodeNext"`, `moduleResolution: "NodeNext"`, and path aliases (`@api/*`, `@ui/*`, `@data/*`, `@utils/*`, `@fixtures/*`) — do **not** add deprecated `baseUrl`.
-2. Add Prettier config and standard npm test scripts (`test`, `test:list`, `test:ui`, `test:api`, `test:e2e`, `test:all`, `test:headed`, `test:debug`, `test:report`) to `package.json`.
-
-## Step 3: Install Core Dependencies
+If there is no `package.json`, run `npm init -y` first. Keep an existing `"type"` field as it is: the templates work with both CommonJS and ES modules.
 
 ```bash
-npm install dotenv @faker-js/faker zod
-npm install chalk@^4.1.2 # if CommonJS, or chalk if ESM
+npm install -D @playwright/test typescript @types/node @biomejs/biome npm-check-updates dotenv @faker-js/faker zod
+npx playwright install chromium
+npx -y @playwright/mcp@latest install-browser chromium
 ```
+
+Chromium is the only browser this setup uses. The second command is needed because the Playwright MCP server ships its own Playwright version, which expects its own Chromium build.
+
+If Chromium later fails to start on Linux because of missing system libraries, tell the user to run `npx playwright install-deps chromium`, which needs administrator rights.
+
+## Step 3: Configure `tsconfig.json`, `biome.json` & `package.json`
+
+1. Create `tsconfig.json` from the template: strict mode, `module: "ESNext"`, `moduleResolution: "Bundler"`, `noEmit`, and the path aliases (`@api/*`, `@ui/*`, `@data/*`, `@utils/*`, `@fixtures/*`). Do **not** switch to `NodeNext` (it rejects the extensionless alias imports in ES module projects) or add the deprecated `baseUrl`.
+2. Create `biome.json` from the template. Biome formats and lints. It reports `waitForTimeout`, `networkidle`, `page.pause()`, `test.only`, and un-awaited `expect(...)` assertions. It does **not** reliably report an un-awaited action such as `page.click()` inside a test, so keep checking those in review. If the project already uses another formatter or linter, ask before replacing it.
+3. Merge the npm scripts into the existing `package.json`. Never replace the whole file.
 
 ## Step 4: Configure `playwright.config.ts` & `.gitignore`
 
-1. Load `.env` via `dotenv.config(...)` at the top of `playwright.config.ts`.
-2. Replace default browser projects with three scoped projects: `api` (`./tests/api`, `API_URL`), `ui` (`./tests/ui`, `UI_URL`), and `e2e` (`./tests/e2e`, `UI_URL`).
+1. Create `playwright.config.ts` from the template. It loads `.env` and defines three projects: `api` (`./tests/api`, `API_URL`), `ui` (`./tests/ui`, `UI_URL`), and `e2e` (`./tests/e2e`, `UI_URL`).
+2. If a config already exists, keep the user's settings and add only what is missing.
 3. Ensure `.gitignore` ignores `.env`, `node_modules/`, `playwright-report/`, `test-results/`, `.playwright-mcp/`.
 
 ## Step 5: Create Base API & Fixture Infrastructure
@@ -55,4 +63,4 @@ Create `.env` (local, untracked) and `.env.example` (committed) with `UI_URL`, `
 
 ## Verification
 
-Run `npx tsc --noEmit` and `npm run test:list` to confirm the project compiles cleanly and Playwright discovers the configured projects.
+Run `npm run format` once, then `npm run typecheck`, `npm run lint`, and `npm run test:list`. The last three must exit without errors. `test:list` reports 0 tests until the first spec is written.

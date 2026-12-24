@@ -53,7 +53,7 @@ Assign one primary class. Each class has a different owner and a different fix, 
 | **Test bug** | the test asks the wrong question: stale locator, outdated expectation after an intended change, broken setup or teardown, wrong await | continue; fix the test |
 | **Environment / config** | fails only in one place: CI only, one OS, one browser, after an upgrade; diff in versions, `TZ`, locale, secrets, base URL, resources | continue with `./resources/ci-only-failures.md` |
 | **Flaky** | pass and fail on the same commit under the same command | stop; hand over to `stabilizing-flaky-tests` with the Phase 1 output |
-| **Test data** | depends on records that changed, expired, collided, or were never seeded; passes on a fresh database | continue; fix the data setup, see `designing-test-data` |
+| **Test data** | depends on records that changed, expired, collided, or were never seeded; passes on a fresh database | continue; fix the data setup so each test creates and owns its records |
 
 When the expected behaviour itself is in doubt (the test and the app disagree and no requirement settles it), stop and ask who owns the specification before going further.
 
@@ -153,10 +153,7 @@ Fill in `./resources/diagnosis-record.md`.
 - `stabilizing-flaky-tests` - when the failure is intermittent on the same commit
 - `reporting-bugs` - when the cause is an application defect that needs a developer-ready report
 - `mocking-network-and-time` - when the loop needs a stubbed service, a frozen clock, or a pinned timezone
-- `designing-test-data` - when the class is test data
 - `automating-ci-test-pipelines` - when CI does not keep the traces, screenshots, or logs a diagnosis needs
-- `writing-unit-tests` - for the standard a regression test at the unit seam must meet
-- `handling-sensitive-test-data` - when artifacts contain personal or production data
 
 ## Definition of Done
 

@@ -30,8 +30,8 @@ jobs:
         shardIndex: [1, 2, 3, 4]
         shardTotal: [4]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -43,25 +43,25 @@ jobs:
 
       - name: Cache browsers
         id: browser-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: pw-${{ runner.os }}-${{ steps.pw.outputs.version }}
 
       - name: Install browsers and OS dependencies
         if: steps.browser-cache.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps
+        run: npx playwright install --with-deps chromium
 
       - name: Install OS dependencies only
         if: steps.browser-cache.outputs.cache-hit == 'true'
-        run: npx playwright install-deps
+        run: npx playwright install-deps chromium
 
       - name: Run shard
         run: npx playwright test --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
 
       - name: Upload blob report
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: blob-report-${{ matrix.shardIndex }}
           path: blob-report/
@@ -69,7 +69,7 @@ jobs:
 
       - name: Upload failure artifacts
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-results-${{ matrix.shardIndex }}
           path: test-results/
@@ -80,14 +80,14 @@ jobs:
     needs: test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: all-blob-reports
           pattern: blob-report-*
@@ -97,7 +97,7 @@ jobs:
         env:
           PLAYWRIGHT_JSON_OUTPUT_NAME: results.json
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: playwright-report
           path: |
@@ -111,7 +111,7 @@ Notes:
 - `fail-fast: false` keeps the other shards running when one fails, so the merged report is complete.
 - Blob artifact names must be unique per shard, or the uploads collide.
 - The trace files referenced by the HTML report are included in the blob reports, so the merged report can open them.
-- If the browser cache restore is not measurably faster than `npx playwright install --with-deps`, drop the cache steps or run the job in `mcr.microsoft.com/playwright:v<version>-noble` instead.
+- If the browser cache restore is not measurably faster than `npx playwright install --with-deps chromium`, drop the cache steps or run the job in `mcr.microsoft.com/playwright:v<version>-resolute` instead.
 
 ### Building once
 
@@ -119,11 +119,11 @@ Notes:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version-file: .nvmrc, cache: npm }
       - run: npm ci && npm run build
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: app-build, path: dist/, retention-days: 1 }
   # test: needs: build, then download-artifact app-build and start it in webServer
 ```
@@ -138,13 +138,13 @@ on:
       - 'tests/e2e/checkout/**'
 ```
 
-On GitHub, a required check whose workflow is skipped by a path filter stays pending and blocks the merge. Coordinate with `generating-quality-gate-workflows` before making a filtered job required.
+On GitHub, a required check whose workflow is skipped by a path filter stays pending and blocks the merge. Do not make a filtered job required; require an always-running job that reports its result instead.
 
 ## GitLab CI
 
 ```yaml
 e2e:
-  image: mcr.microsoft.com/playwright:v1.56.0-noble   # match the version in package.json
+  image: mcr.microsoft.com/playwright:v1.66.1-resolute   # match the version in package.json
   stage: test
   parallel: 4
   variables:
@@ -162,7 +162,7 @@ e2e:
     paths: [blob-report/, test-results/]
 
 merge-reports:
-  image: mcr.microsoft.com/playwright:v1.56.0-noble
+  image: mcr.microsoft.com/playwright:v1.66.1-resolute
   stage: report
   needs: [e2e]
   when: always

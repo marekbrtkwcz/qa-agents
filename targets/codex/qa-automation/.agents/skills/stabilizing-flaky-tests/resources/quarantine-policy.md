@@ -49,7 +49,7 @@ npx playwright test --grep-invert @quarantine
 npx playwright test --grep @quarantine
 ```
 
-The non-blocking job must show its result where people look: a visible amber check, a report artifact, or a line in the PR summary. A job whose result nobody sees is a skip with extra steps. How to mark a job as non-blocking without swallowing its failure is covered in `generating-quality-gate-workflows`.
+The non-blocking job must show its result where people look: a visible amber check, a report artifact, or a line in the PR summary. A job whose result nobody sees is a skip with extra steps. Mark the job non-blocking in the CI settings (`continue-on-error` in GitHub Actions, `allow_failure` in GitLab CI), never with `|| true`, which swallows the failure.
 
 ### `test.fixme` with the link
 
@@ -79,7 +79,7 @@ On or before the expiry date, exactly one of these happens:
 2. **Extended once**: reason recorded, new date set.
 3. **Deleted**: the test is removed and the issue records the coverage that went with it, and whether another test covers it.
 
-Expired quarantines are findings. List them in the quality report and in the waiver inventory (`governing-quality-waivers`); do not quietly bump the date.
+Expired quarantines are findings. List them in the quality report; do not quietly bump the date.
 
 ## Inventory
 

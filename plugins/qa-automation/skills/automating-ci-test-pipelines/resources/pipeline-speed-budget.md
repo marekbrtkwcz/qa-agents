@@ -24,7 +24,7 @@ Record the split in the PR that changes the pipeline. "Faster" without numbers i
 2. **Fix the caches.** Lockfile-keyed dependency cache; measure browser cache vs container image.
 3. **Build once.** One build job, artifact passed to test jobs.
 4. **Move tests to the right trigger.** The PR job runs smoke and affected areas; the full suite moves to main or nightly. Usually the biggest single saving.
-5. **Push tests down a layer.** An E2E test that checks a validation message belongs in a component or API test; see `designing-test-automation-architecture`.
+5. **Push tests down a layer.** An E2E test that checks a validation message belongs in a component or API test.
 6. **Tune workers.** Match the runner's cores; `fullyParallel: true` unless a file genuinely needs serial order. More workers than cores is slower.
 7. **Shard.** When one machine at full workers still exceeds the budget. Each shard pays setup time again, so stop when setup dominates.
 8. **Fix the slowest tests.** List the slowest tests from the JSON report; a test that waits on durations or logs in through the UI is usually the cause. Auth via a setup project and `storageState`, not a UI login per test.

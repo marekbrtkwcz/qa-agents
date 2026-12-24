@@ -6,8 +6,9 @@
 {
   "compilerOptions": {
     "target": "ES2023",
-    "module": "NodeNext",
-    "moduleResolution": "NodeNext",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "noEmit": true,
     "paths": {
       "@api/consts/*": ["./src/api/consts/*"],
       "@api/requests/*": ["./src/api/requests/*"],
@@ -24,7 +25,6 @@
     },
     "types": ["node", "@playwright/test"],
     "esModuleInterop": true,
-    "sourceMap": true,
     "forceConsistentCasingInFileNames": true,
     "strict": true,
     "skipLibCheck": true
@@ -33,27 +33,69 @@
 }
 ```
 
-## `package.json` Scripts & Prettier
+## `biome.json`
 
 ```json
 {
-  "prettier": {
-    "tabWidth": 2,
-    "semi": true,
-    "singleQuote": true,
-    "endOfLine": "auto",
-    "printWidth": 120
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
   },
+  "formatter": {
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 120
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "single"
+    }
+  },
+  "linter": {
+    "domains": {
+      "playwright": "recommended",
+      "test": "recommended"
+    },
+    "rules": {
+      "preset": "recommended",
+      "nursery": {
+        "noFloatingPromises": "error",
+        "usePlaywrightWebFirstAssertions": "error"
+      },
+      "suspicious": {
+        "noFocusedTests": "error",
+        "noPlaywrightForceOption": "error",
+        "noPlaywrightNetworkidle": "error",
+        "noPlaywrightPagePause": "error",
+        "noPlaywrightWaitForNavigation": "error",
+        "noPlaywrightWaitForTimeout": "error"
+      }
+    }
+  }
+}
+```
+
+## `package.json` Scripts
+
+```json
+{
   "scripts": {
     "test": "playwright test",
-    "test:list": "playwright test --list",
+    "test:list": "playwright test --list --pass-with-no-tests",
     "test:ui": "playwright test tests/ui --project=ui",
     "test:api": "playwright test tests/api --project=api",
     "test:e2e": "playwright test tests/e2e --project=e2e",
     "test:all": "playwright test --project=api --project=ui --project=e2e",
     "test:headed": "playwright test --headed",
     "test:debug": "playwright test --debug",
-    "test:report": "playwright show-report"
+    "test:report": "playwright show-report",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "deps:check": "ncu",
+    "deps:update": "ncu -u && npm install && playwright install chromium"
   }
 }
 ```
@@ -96,7 +138,7 @@ export const API_ENDPOINTS = {
 ## `src/api/requests/api.request.ts`
 
 ```ts
-import { APIRequestContext, APIResponse } from '@playwright/test';
+import type { APIRequestContext, APIResponse } from '@playwright/test';
 
 export type APIPayload = Record<string, unknown> | unknown[];
 export type RequestHeaders = Record<string, string>;
@@ -142,7 +184,7 @@ export class APIRequest {
 ## `src/fixtures/api.logger.fixture.ts`
 
 ```ts
-import { test as base, APIRequestContext, APIResponse } from '@playwright/test';
+import { type APIRequestContext, type APIResponse, test as base } from '@playwright/test';
 
 const isLoggerEnabled = process.env.LOGGER === 'true';
 const HTTP_METHODS = ['get', 'post', 'put', 'patch', 'delete', 'head', 'fetch'] as const;
@@ -181,8 +223,8 @@ export { expect } from '@playwright/test';
 ## `src/fixtures/api.fixture.ts`
 
 ```ts
-import { test as base } from '@playwright/test';
 import { APIRequest } from '@api/requests/api.request';
+import { test as base } from '@playwright/test';
 
 type ApiFixtures = {
   apiRequest: APIRequest;
@@ -210,35 +252,60 @@ export { expect } from '@playwright/test';
 ## `src/fixtures/test.fixture.ts`
 
 ```ts
-import { mergeTests } from '@playwright/test';
-import { test as apiLogger } from '@fixtures/api.logger.fixture';
 import { test as apiRequests } from '@fixtures/api.fixture';
+import { test as apiLogger } from '@fixtures/api.logger.fixture';
 import { test as pages } from '@fixtures/pages.fixture';
+import { mergeTests } from '@playwright/test';
 
 export const test = mergeTests(apiLogger, apiRequests, pages);
 export { expect } from '@playwright/test';
 ```
 
-## `playwright.config.ts` Projects
+## `playwright.config.ts`
 
 ```ts
-projects: [
-  {
-    name: 'api',
-    testDir: './tests/api',
-    use: { baseURL: process.env.API_URL },
+import { defineConfig, devices } from '@playwright/test';
+import dotenv from 'dotenv';
+
+dotenv.config({ quiet: true });
+
+export default defineConfig({
+  fullyParallel: true,
+  forbidOnly: !!process.env.CI,
+  retries: process.env.CI ? 1 : 0,
+  reporter: [['list'], ['html', { open: 'never' }]],
+  use: {
+    trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
   },
-  {
-    name: 'ui',
-    testDir: './tests/ui',
-    use: { ...devices['Desktop Chrome'], baseURL: process.env.UI_URL },
-  },
-  {
-    name: 'e2e',
-    testDir: './tests/e2e',
-    use: { ...devices['Desktop Chrome'], baseURL: process.env.UI_URL },
-  },
-],
+  projects: [
+    {
+      name: 'api',
+      testDir: './tests/api',
+      use: { baseURL: process.env.API_URL },
+    },
+    {
+      name: 'ui',
+      testDir: './tests/ui',
+      use: { ...devices['Desktop Chrome'], baseURL: process.env.UI_URL },
+    },
+    {
+      name: 'e2e',
+      testDir: './tests/e2e',
+      use: { ...devices['Desktop Chrome'], baseURL: process.env.UI_URL },
+    },
+  ],
+});
+```
+
+## `.gitignore`
+
+```gitignore
+.env
+node_modules/
+playwright-report/
+test-results/
+.playwright-mcp/
 ```
 
 ## `.env.example`
