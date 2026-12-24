@@ -43,6 +43,9 @@
     "clientKind": "git",
     "useIgnoreFile": true
   },
+  "files": {
+    "includes": ["src/**", "tests/**", "perf/**", "*.ts", "biome.json", "package.json", "tsconfig.json"]
+  },
   "formatter": {
     "indentStyle": "space",
     "indentWidth": 2,
@@ -95,7 +98,8 @@
     "lint": "biome check .",
     "format": "biome check --write .",
     "deps:check": "ncu",
-    "deps:update": "ncu -u && npm install && playwright install chromium"
+    "deps:update": "ncu -u && npm install && npm run browsers:install",
+    "browsers:install": "playwright install chromium && npx -y @playwright/mcp@latest install-browser chromium"
   }
 }
 ```
