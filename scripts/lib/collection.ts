@@ -5,6 +5,7 @@ import YAML from 'yaml';
 import type {
   AgentEntry,
   AgentFrontmatter,
+  BundleSpec,
   BundlesConfig,
   CommandEntry,
   CommandFrontmatter,
@@ -235,4 +236,19 @@ export function listMcpServers(): McpServerEntry[] {
         };
       }
     });
+}
+
+/** Every MCP server a bundle needs: its own plus those of its agents, commands, and packs. */
+export function bundleMcpServers(spec: BundleSpec): McpServerConfig[] {
+  const pick = <T extends { slug: string }>(entries: T[], names: string[] | undefined): T[] =>
+    entries.filter((e) => names?.includes(e.slug));
+  const names = new Set([
+    ...(spec.mcp ?? []),
+    ...pick(listAgents(), spec.agents).flatMap((a) => a.data?.mcp ?? []),
+    ...pick(listCommands(), spec.commands).flatMap((c) => c.data?.mcp ?? []),
+    ...pick(listPacks(), spec.packs).flatMap((p) => p.data?.mcp ?? []),
+  ]);
+  return listMcpServers()
+    .filter((s) => names.has(s.slug))
+    .map((s) => s.data!);
 }

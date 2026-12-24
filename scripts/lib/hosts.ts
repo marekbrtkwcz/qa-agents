@@ -264,10 +264,14 @@ export function orchestratorSkill(pack: PackEntry, agents: AgentEntry[]): string
   return frontmatter(fields, `${header}${pack.orchestratorBody}`);
 }
 
-export function rulesIndexMarkdown(rules: RuleEntry[], rulesDir: string): string {
+export function rulesIndexMarkdown(
+  rules: RuleEntry[],
+  rulesDir: string | ((slug: string) => string),
+): string {
+  const dirOf = typeof rulesDir === 'string' ? () => rulesDir : rulesDir;
   const rows = rules.map(
     ({ slug, data }) =>
-      `| ${data!.applyTo.map((glob) => `\`${glob}\``).join('<br>')} | [${slug}](${rulesDir}/${slug}.md) | ${data!.description.replace(/\|/g, '\\|')} |`,
+      `| ${data!.applyTo.map((glob) => `\`${glob}\``).join('<br>')} | [${slug}](${dirOf(slug)}/${slug}.md) | ${data!.description.replace(/\|/g, '\\|')} |`,
   );
   return [
     '## QA Automation Rules',

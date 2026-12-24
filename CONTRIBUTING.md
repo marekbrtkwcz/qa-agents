@@ -2,7 +2,7 @@
 
 ## Source of Truth
 
-Edit only files in `src/`, `bundles.yaml`, `docs/`, or `scripts/`. Never edit generated directories directly (`plugins/`, `targets/`, `rules/`, `catalog/`, or marketplace JSON files).
+Edit only files in `src/`, `bundles.yaml`, `docs/`, `scripts/`, or `tests/`. Never edit generated directories directly (`plugins/`, `targets/`, `rules/`, `catalog/`, or marketplace JSON files).
 
 ## Adding Content
 
@@ -14,6 +14,7 @@ Edit only files in `src/`, `bundles.yaml`, `docs/`, or `scripts/`. Never edit ge
    ```bash
    npm run build
    npm run lint
+   npm test
    ```
 
 ## TypeScript Scripting Standards

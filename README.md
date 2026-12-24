@@ -69,7 +69,23 @@ You can also run without `npm link`:
 node /path/to/qa-agents/scripts/install.ts install --tools claude --bundles playwright-factory
 ```
 
-> When updating `AGENTS.md`, `qa-agents install` manages only its delimited section (`<!-- qa-agents:start --> ... <!-- qa-agents:end -->`) and never overwrites your existing project instructions.
+### Updating and uninstalling
+
+Installing again **adds** to what is already there and updates it. To remove everything, or only part of it:
+
+```bash
+qa-agents uninstall
+qa-agents uninstall --tools codex --bundles k6-performance
+qa-agents uninstall --global
+```
+
+The installer records what it wrote in `.qa-agents/manifest.json` and leaves your own content alone:
+
+- **`AGENTS.md`:** only the section between `<!-- qa-agents:start -->` and `<!-- qa-agents:end -->` is managed.
+- **MCP config** (`.mcp.json`, `.agents/mcp_config.json`): servers are merged in, and your own servers are never replaced. For the other tools, the installer prints the step to do by hand.
+- **Files you changed by hand** are kept and reported. Use `--force` to overwrite or delete them.
+
+Unknown or misspelled options stop the command before anything is written.
 
 ---
 
@@ -94,6 +110,7 @@ npm run validate    # Validate src/ frontmatter, schemas, capabilities, and bund
 npm run build       # Regenerate plugins/, targets/, rules/, marketplaces, catalog/, README.md
 npm run check       # Verify generated outputs match src/ (zero drift)
 npm run lint        # Run typecheck + validate + check
+npm test            # Run the installer tests in temporary directories
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for how to add new skills, agents, commands, rules, or bundles.

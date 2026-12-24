@@ -64,7 +64,7 @@ flowchart LR
 | **Commands** | User-invoked skill | User-invoked skill (`/name`) | User-invoked skill (`$name` + `openai.yaml`) | User-invoked skill | User-invoked skill (`user-invocable: true`) | `.opencode/commands/<name>.md` |
 | **Agents** | `.github/agents/<name>.agent.md` | `.claude/agents/<name>.md` | `.codex/agents/<name>.toml` | Plugin + skill prompt | `.vibe/agents/<name>.toml` + `.vibe/prompts/<name>.md` | `.opencode/agents/<name>.md` |
 | **Rules** | `.github/instructions/<slug>.instructions.md` | `.claude/rules/<slug>.md` | `.agents/rules/<slug>.md` + `AGENTS.md` | `.agents/rules/<slug>.md` + `AGENTS.md` | `.vibe/rules/<slug>.md` + `AGENTS.md` | `.opencode/rules/<slug>.md` + `AGENTS.md` |
-| **MCP Config** | Snippet / docs | `.mcp.json` | `mcp.json` | `mcp_config.json` | `config.toml` snippet | `opencode.jsonc` snippet |
+| **MCP Config** | Printed hint | `.mcp.json` | Printed `codex mcp add` command | `mcp_config.json` | `config.toml` snippet | `opencode.jsonc` snippet |
 
 ## Local CLI Installer
 
@@ -90,4 +90,4 @@ qa-agents install --tools all --bundles all --dry-run
 qa-agents install --global --tools antigravity,codex --bundles playwright-factory,qa-automation
 ```
 
-When updating `AGENTS.md`, the installer manages only the delimited section (`<!-- qa-agents:start --> ... <!-- qa-agents:end -->`) so existing project instructions are never overwritten.
+The installer (`scripts/lib/installer.ts`) computes the full set of files for everything installed so far plus the new selection, compares it with the disk and with `.qa-agents/manifest.json`, and only then writes. `install` and `uninstall` are the same operation with a different selection. The manifest stores hashes of installed files, so files changed by hand are kept unless `--force` is given. In `AGENTS.md` only the delimited section (`<!-- qa-agents:start --> ... <!-- qa-agents:end -->`) is managed, and MCP servers are merged into existing JSON without replacing the user's own.

@@ -3,13 +3,21 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { listFiles, loadBundles, repoRoot } from './lib/collection.ts';
+import { parseArgs } from 'node:util';
+import { loadBundles } from './lib/collection.ts';
+import {
+  applyPlan,
+  InstallError,
+  installedSelection,
+  MANIFEST_PATH,
+  mcpHints,
+  planChanges,
+  type Selection,
+} from './lib/installer.ts';
 import { createLogger } from './lib/log.ts';
 import { ALL_HOSTS, type HostId } from './lib/types.ts';
 
 const log = createLogger('qa-agents');
-const MARKER_START = '<!-- qa-agents:start -->';
-const MARKER_END = '<!-- qa-agents:end -->';
 
 function printUsage(): void {
   console.log(`
@@ -17,112 +25,84 @@ qa-agents — Local multi-tool test automation toolkit installer
 
 Usage:
   qa-agents list
-  qa-agents install --tools <list|all> --bundles <list|all> [--target <dir> | --global] [--dry-run]
+  qa-agents install --tools <list|all> [--bundles <list|all>] [--target <dir> | --global] [--dry-run] [--force]
+  qa-agents uninstall [--tools <list|all>] [--bundles <list|all>] [--target <dir> | --global] [--dry-run] [--force]
 
 Tools:
   ${ALL_HOSTS.join(', ')} (or "all")
 
 Options:
-  --tools <csv|all>     Comma-separated target tools (required for install)
-  --bundles <csv|all>   Comma-separated bundles to install (default: all)
+  --tools <csv|all>     Comma-separated tools (required for install; uninstall default: all)
+  --bundles <csv|all>   Comma-separated bundles (default: all)
   --target <dir>        Target project directory (default: current working directory)
-  --global              Install into user global config directories (~/)
-  --dry-run             Show planned file writes without modifying disk
+  --global              Use the user config directories (~/) instead of a project
+  --dry-run             Show planned changes without modifying disk
+  --force               Overwrite or delete files that were changed by hand
   -h, --help            Show this help message
+
+Installing again adds to what is already installed and updates it.
+Installed files are recorded in ${MANIFEST_PATH}.
 `);
 }
 
-function parseArgs(argv: string[]): {
-  command: string;
-  flags: Record<string, string | boolean>;
-} {
-  const args = argv.slice(2);
-  if (args.length === 0 || args.includes('-h') || args.includes('--help')) {
-    return { command: 'help', flags: {} };
+function parseCli() {
+  try {
+    return parseArgs({
+      allowPositionals: true,
+      options: {
+        tools: { type: 'string' },
+        bundles: { type: 'string' },
+        target: { type: 'string' },
+        global: { type: 'boolean' },
+        'dry-run': { type: 'boolean' },
+        force: { type: 'boolean' },
+        help: { type: 'boolean', short: 'h' },
+      },
+    });
+  } catch (err) {
+    throw new InstallError((err as Error).message);
   }
-  const command = args[0].startsWith('-') ? 'install' : args[0];
-  const startIdx = args[0].startsWith('-') ? 0 : 1;
-  const flags: Record<string, string | boolean> = {};
-
-  for (let i = startIdx; i < args.length; i++) {
-    const arg = args[i];
-    if (arg.startsWith('--')) {
-      const key = arg.slice(2);
-      const next = args[i + 1];
-      if (!next || next.startsWith('--')) {
-        flags[key] = true;
-      } else {
-        flags[key] = next;
-        i++;
-      }
-    }
-  }
-  return { command, flags };
 }
 
-function resolveCsv(raw: string | boolean | undefined, allowed: readonly string[], label: string): string[] {
-  if (!raw || raw === true || raw === 'all') return [...allowed];
+function resolveCsv<T extends string>(raw: string, allowed: readonly T[], label: string): T[] {
+  if (raw.trim() === 'all') return [...allowed];
   const items = raw
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean);
+  if (items.length === 0) throw new InstallError(`No ${label} given. Available: ${allowed.join(', ')}, all`);
   for (const item of items) {
-    if (!allowed.includes(item)) {
-      log.error(`Unknown ${label}: '${item}'. Available: ${allowed.join(', ')}`);
-      process.exit(1);
+    if (!(allowed as readonly string[]).includes(item)) {
+      throw new InstallError(`Unknown ${label}: '${item}'. Available: ${allowed.join(', ')}`);
     }
   }
-  return [...new Set(items)];
+  return allowed.filter((a) => items.includes(a));
 }
 
-function mergeAgentsMd(existing: string | null, incomingSection: string): string {
-  const block = `${MARKER_START}\n${incomingSection.trim()}\n${MARKER_END}\n`;
-  if (!existing) return block;
-  const startIdx = existing.indexOf(MARKER_START);
-  const endIdx = existing.indexOf(MARKER_END);
-  if (startIdx !== -1 && endIdx !== -1 && endIdx > startIdx) {
-    const before = existing.slice(0, startIdx);
-    const after = existing.slice(endIdx + MARKER_END.length).replace(/^\n/, '');
-    return `${before}${block}${after}`;
+function changeSelection(current: Selection, tools: HostId[], bundles: string[], add: boolean): Selection {
+  const result: Selection = {};
+  for (const host of ALL_HOSTS) {
+    const had = current[host] ?? [];
+    const names = !tools.includes(host)
+      ? had
+      : add
+        ? Object.keys(loadBundles()).filter((b) => had.includes(b) || bundles.includes(b))
+        : had.filter((b) => !bundles.includes(b));
+    if (names.length) result[host] = names;
   }
-  const sep = existing.endsWith('\n') ? '\n' : '\n\n';
-  return `${existing}${sep}${block}`;
-}
-
-function mapGlobalDest(host: HostId, relFile: string): string | null {
-  const home = os.homedir();
-  if (relFile === 'AGENTS.md') {
-    if (host === 'vibe') return path.join(home, '.vibe', 'AGENTS.md');
-    if (host === 'opencode') return path.join(home, '.config', 'opencode', 'AGENTS.md');
-    if (host === 'antigravity') return path.join(home, '.gemini', 'config', 'AGENTS.md');
-    if (host === 'codex') return path.join(home, '.agents', 'AGENTS.md');
-    return null;
-  }
-  switch (host) {
-    case 'copilot':
-      return path.join(home, '.copilot', relFile.replace(/^\.github\//, ''));
-    case 'claude':
-      return path.join(home, relFile);
-    case 'codex':
-      return path.join(home, relFile);
-    case 'antigravity':
-      return path.join(home, '.gemini', 'config', relFile.replace(/^\.agents\//, ''));
-    case 'vibe':
-      return path.join(home, relFile);
-    case 'opencode':
-      return path.join(home, '.config', 'opencode', relFile.replace(/^\.opencode\//, ''));
-  }
+  return result;
 }
 
 function main(): void {
-  const { command, flags } = parseArgs(process.argv);
-  const bundles = loadBundles();
-  const bundleNames = Object.keys(bundles);
-
-  if (command === 'help') {
+  const { values: flags, positionals } = parseCli();
+  if (flags.help || process.argv.length <= 2) {
     printUsage();
     return;
   }
+
+  const [command = 'install', ...extra] = positionals;
+  if (extra.length) throw new InstallError(`Unexpected argument '${extra[0]}'.`);
+  const bundles = loadBundles();
 
   if (command === 'list') {
     log.intro('Available bundles');
@@ -133,80 +113,61 @@ function main(): void {
     console.log(`  ${ALL_HOSTS.join(', ')}\n`);
     return;
   }
-
-  if (command !== 'install') {
-    log.error(`Unknown command '${command}'.`);
-    printUsage();
-    process.exit(1);
+  if (command !== 'install' && command !== 'uninstall') {
+    throw new InstallError(`Unknown command '${command}'. Run \`qa-agents --help\`.`);
   }
 
-  if (!flags.tools) {
-    log.error('Missing required --tools flag (e.g. --tools claude,opencode or --tools all).');
-    process.exit(1);
+  const installing = command === 'install';
+  if (installing && flags.tools === undefined) {
+    throw new InstallError('Missing required --tools flag (e.g. --tools claude,opencode or --tools all).');
   }
+  if (flags.global && flags.target !== undefined) {
+    throw new InstallError('Use either --global or --target, not both.');
+  }
+  if (flags.target !== undefined && !flags.target.trim()) throw new InstallError('--target must not be empty.');
 
-  const selectedTools = resolveCsv(flags.tools, ALL_HOSTS, 'tool') as HostId[];
-  const selectedBundles = resolveCsv(flags.bundles ?? 'all', bundleNames, 'bundle');
-  const isGlobal = flags.global === true;
-  const dryRun = flags['dry-run'] === true;
-  const targetDir = typeof flags.target === 'string' ? path.resolve(flags.target) : process.cwd();
+  const tools = resolveCsv(flags.tools ?? 'all', ALL_HOSTS, 'tool');
+  const bundleNames = resolveCsv(flags.bundles ?? 'all', Object.keys(bundles), 'bundle');
+  const isGlobal = flags.global ?? false;
+  const dryRun = flags['dry-run'] ?? false;
+  const root = isGlobal ? os.homedir() : path.resolve(flags.target ?? '.');
+  if (!isGlobal && root === os.homedir()) {
+    throw new InstallError('The target is your home directory. Use --global to install there.');
+  }
 
   log.intro(
-    `${dryRun ? '[DRY RUN] ' : ''}Installing bundles [${selectedBundles.join(', ')}] for tools [${selectedTools.join(', ')}] -> ${isGlobal ? 'global (~)' : targetDir}`,
+    `${dryRun ? '[DRY RUN] ' : ''}${installing ? 'Installing' : 'Uninstalling'} bundles [${bundleNames.join(', ')}] for tools [${tools.join(', ')}] ${installing ? '->' : 'from'} ${isGlobal ? 'global (~)' : root}`,
+  );
+  if (!installing && !fs.existsSync(path.join(root, MANIFEST_PATH))) {
+    log.info(`Nothing to uninstall: no ${MANIFEST_PATH} found there.`);
+    return;
+  }
+
+  const selection = changeSelection(installedSelection(root), tools, bundleNames, installing);
+  const plan = planChanges(root, selection, { isGlobal, force: flags.force ?? false });
+
+  if (dryRun) {
+    for (const file of plan.deletes) log.info(`delete ${path.join(root, file)}`);
+    for (const file of plan.writes.keys()) log.info(`write ${path.join(root, file)}`);
+  } else {
+    applyPlan(root, plan);
+  }
+  for (const warning of plan.warnings) log.warn(warning);
+  log.ok(
+    `${dryRun ? 'Would write' : 'Wrote'} ${plan.writes.size} file(s), ${dryRun ? 'would delete' : 'deleted'} ${plan.deletes.length}.`,
   );
 
-  // Collect AGENTS.md fragments per destination path so multiple bundles merge cleanly
-  const agentsMdBlocks = new Map<string, string[]>();
-  const fileWrites = new Map<string, Buffer>();
-
-  for (const host of selectedTools) {
-    for (const bundle of selectedBundles) {
-      const srcDir = path.join(repoRoot, 'targets', host, bundle);
-      if (!fs.existsSync(srcDir)) {
-        log.error(`Missing built target '${srcDir}'. Run \`npm run build\` inside qa-agents first.`);
-        process.exit(1);
-      }
-      for (const relFile of listFiles(srcDir)) {
-        const absSrc = path.join(srcDir, relFile);
-        const absDest = isGlobal ? mapGlobalDest(host, relFile) : path.join(targetDir, relFile);
-        if (!absDest) continue;
-
-        if (relFile === 'AGENTS.md') {
-          const content = fs.readFileSync(absSrc, 'utf8').trim();
-          const list = agentsMdBlocks.get(absDest) ?? [];
-          if (!list.includes(content)) list.push(content);
-          agentsMdBlocks.set(absDest, list);
-        } else {
-          fileWrites.set(absDest, fs.readFileSync(absSrc));
-        }
-      }
-    }
+  const hints = installing ? mcpHints(tools, bundleNames, isGlobal) : [];
+  if (hints.length) {
+    log.intro('MCP servers to connect by hand');
+    for (const hint of hints) log.info(hint);
   }
-
-  let written = 0;
-  for (const [dest, buf] of fileWrites) {
-    if (dryRun) {
-      log.info(`write ${dest}`);
-    } else {
-      fs.mkdirSync(path.dirname(dest), { recursive: true });
-      fs.writeFileSync(dest, buf);
-    }
-    written++;
-  }
-
-  for (const [dest, blocks] of agentsMdBlocks) {
-    const existing = fs.existsSync(dest) ? fs.readFileSync(dest, 'utf8') : null;
-    const merged = mergeAgentsMd(existing, blocks.join('\n\n'));
-    if (dryRun) {
-      log.info(`merge ${dest} (${blocks.length} rule index section(s))`);
-    } else {
-      fs.mkdirSync(path.dirname(dest), { recursive: true });
-      fs.writeFileSync(dest, merged);
-    }
-    written++;
-  }
-
-  log.ok(`${dryRun ? 'Would write' : 'Installed'} ${written} file(s).`);
 }
 
-main();
+try {
+  main();
+} catch (err) {
+  if (!(err instanceof InstallError)) throw err;
+  log.error(err.message);
+  process.exitCode = 1;
+}

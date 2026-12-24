@@ -3,10 +3,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {
+  bundleMcpServers,
   listAgents,
   listCommands,
   listFiles,
-  listMcpServers,
   listPacks,
   listRules,
   listSkills,
@@ -64,13 +64,11 @@ const agents = listAgents();
 const commands = listCommands();
 const rules = listRules();
 const packs = listPacks();
-const mcpServers = listMcpServers();
 
 const agentsByName = new Map(agents.map((a) => [a.slug, a]));
 const commandsByName = new Map(commands.map((c) => [c.slug, c]));
 const rulesByName = new Map(rules.map((r) => [r.slug, r]));
 const packsByName = new Map(packs.map((p) => [p.slug, p]));
-const serversByName = new Map(mcpServers.map((m) => [m.slug, m.data!]));
 
 const expected = new Map<string, Buffer>();
 
@@ -160,15 +158,7 @@ for (const [bundleName, spec] of Object.entries(bundles)) {
   const bundleRules = (spec.rules ?? []).map((n) => rulesByName.get(n)!);
   const bundlePacks = (spec.packs ?? []).map((n) => packsByName.get(n)!);
 
-  const serverNames = [
-    ...new Set([
-      ...(spec.mcp ?? []),
-      ...bundleAgents.flatMap((a) => a.data!.mcp ?? []),
-      ...bundleCommands.flatMap((c) => c.data!.mcp ?? []),
-      ...bundlePacks.flatMap((p) => p.data!.mcp ?? []),
-    ]),
-  ].sort();
-  const servers = serverNames.map((n) => serversByName.get(n)!);
+  const servers = bundleMcpServers(spec);
 
   // --- A. Multi-manifest plugin bundle under plugins/<bundle>/ ---
   const pRoot = `${PLUGINS_DIR}/${bundleName}`;
