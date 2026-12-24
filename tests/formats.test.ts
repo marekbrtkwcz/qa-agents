@@ -81,5 +81,5 @@ test('should keep the shell on in Codex, which reads files through it', () => {
 
 test('should put OpenCode MCP servers under mcp.servers', () => {
   const example = read('targets/opencode/k6-performance/.opencode/mcp.example.jsonc').replace(/^\/\/.*\n/, '');
-  assert.deepEqual(YAML.parse(example).mcp.servers.k6.command, ['npx', '-y', '@grafana/mcp-k6']);
+  assert.deepEqual(YAML.parse(example).mcp.servers.k6.command, ['k6', 'x', 'mcp']);
 });

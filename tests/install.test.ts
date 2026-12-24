@@ -77,7 +77,7 @@ test('should list MCP servers from all bundles in example files', () => {
   ok('install', '--tools', 'vibe,opencode');
   for (const file of ['.vibe/mcp.example.toml', '.opencode/mcp.example.jsonc']) {
     assert.match(read(file), /@playwright\/mcp/);
-    assert.match(read(file), /@grafana\/mcp-k6/);
+    assert.match(read(file), /"k6"[\s\S]*"x"[\s\S]*"mcp"/);
   }
 });
 

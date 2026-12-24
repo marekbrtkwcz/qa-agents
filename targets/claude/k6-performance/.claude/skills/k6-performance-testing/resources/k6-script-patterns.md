@@ -1,16 +1,17 @@
-# Grafana k6 Script Patterns
+# Grafana k6 Script Patterns (TypeScript)
 
 ## 1. Load Test with Tagged Per-Endpoint Thresholds
 
-```javascript
-import http from 'k6/http';
+```ts
 import { check, sleep } from 'k6';
+import http from 'k6/http';
 import { Counter, Trend } from 'k6/metrics';
+import type { Options } from 'k6/options';
 
 const checkoutCompleted = new Counter('checkout_completed');
 const checkoutLatency = new Trend('checkout_latency', true);
 
-export const options = {
+export const options: Options = {
   scenarios: {
     steady_load: {
       executor: 'ramping-vus',
@@ -33,7 +34,7 @@ export const options = {
 
 const BASE_URL = __ENV.BASE_URL ?? 'http://localhost:3000';
 
-export default function () {
+export default function (): void {
   const listRes = http.get(`${BASE_URL}/api/products`, {
     tags: { name: 'GET /products' },
   });
@@ -69,10 +70,12 @@ export default function () {
 
 ## 2. Open-Model Arrival Rate (Capacity / Stress)
 
-Use `ramping-arrival-rate` when you want to hold a target **requests per second (RPS)** regardless of server slowdown (avoids coordinated omission):
+Use `ramping-arrival-rate` to hold a target **requests per second (RPS)** regardless of server slowdown (avoids coordinated omission):
 
-```javascript
-export const options = {
+```ts
+import type { Options } from 'k6/options';
+
+export const options: Options = {
   scenarios: {
     capacity_ramp: {
       executor: 'ramping-arrival-rate',
@@ -94,10 +97,33 @@ export const options = {
 };
 ```
 
-## 3. Memory-Efficient Test Data (`SharedArray`)
+## 3. Built-in Web Dashboard HTML Report & `handleSummary()`
 
-```javascript
+Generate an interactive HTML report with zero external infrastructure:
+
+```bash
+K6_WEB_DASHBOARD=true K6_WEB_DASHBOARD_EXPORT=perf/reports/report.html k6 run perf/scenarios/load.k6.ts
+```
+
+Or export structured JSON summary alongside stdout via `handleSummary()`:
+
+```ts
+export function handleSummary(data: Record<string, unknown>): Record<string, string> {
+  return {
+    'perf/reports/summary.json': JSON.stringify(data, null, 2),
+  };
+}
+```
+
+## 4. Memory-Efficient Test Data (`SharedArray`)
+
+```ts
 import { SharedArray } from 'k6/data';
 
-const users = new SharedArray('users', () => JSON.parse(open('../data/users.json')));
+interface TestUser {
+  email: string;
+  password: string;
+}
+
+const users = new SharedArray<TestUser>('users', () => JSON.parse(open('../data/users.json')) as TestUser[]);
 ```

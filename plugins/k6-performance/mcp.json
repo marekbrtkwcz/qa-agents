@@ -3,10 +3,10 @@
   "mcpServers": {
     "k6": {
       "type": "stdio",
-      "command": "npx",
+      "command": "k6",
       "args": [
-        "-y",
-        "@grafana/mcp-k6"
+        "x",
+        "mcp"
       ]
     }
   }

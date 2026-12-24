@@ -5,9 +5,9 @@
       "k6": {
         "type": "local",
         "command": [
-          "npx",
-          "-y",
-          "@grafana/mcp-k6"
+          "k6",
+          "x",
+          "mcp"
         ]
       }
     }

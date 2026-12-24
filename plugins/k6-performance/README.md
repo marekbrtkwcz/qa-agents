@@ -31,5 +31,5 @@ qa-agents install --bundles k6-performance --tools all
 
 ## MCP Servers
 
-- `k6`: `npx -y @grafana/mcp-k6`
+- `k6`: `k6 x mcp`
 

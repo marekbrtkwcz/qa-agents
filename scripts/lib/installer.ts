@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -363,7 +364,31 @@ export function applyPlan(root: string, plan: Plan): void {
   }
 }
 
-/** Manual steps left after an install: MCP configs we do not edit, and the browser download. */
+function k6InstallHint(platform: NodeJS.Platform = process.platform): string {
+  switch (platform) {
+    case 'win32':
+      return 'run `winget install GrafanaLabs.k6` (or `winget upgrade GrafanaLabs.k6`)';
+    case 'darwin':
+      return 'run `brew install k6` (or `brew upgrade k6`)';
+    default:
+      return 'install/upgrade via Grafana apt/dnf repo or `brew install k6` (https://grafana.com/docs/k6/latest/set-up/install-k6/)';
+  }
+}
+
+function checkK6Cli(): string | null {
+  const version = spawnSync('k6', ['version'], { encoding: 'utf8', timeout: 3000 });
+  if (version.error || version.status !== 0) {
+    return `k6 was not found on PATH — ${k6InstallHint()}`;
+  }
+  const mcpCheck = spawnSync('k6', ['x', 'mcp', '--help'], { encoding: 'utf8', timeout: 3000 });
+  if (mcpCheck.error || mcpCheck.status !== 0) {
+    const current = version.stdout.trim().split('\n')[0] || 'unknown version';
+    return `installed ${current} does not support \`k6 x mcp\` — ${k6InstallHint()}`;
+  }
+  return null;
+}
+
+/** Manual steps left after an install: MCP configs we do not edit, and tool prerequisites. */
 export function mcpHints(hosts: HostId[], bundleNames: string[], isGlobal: boolean): string[] {
   const servers = serversFor(bundleNames);
   if (servers.length === 0) return [];
@@ -390,6 +415,10 @@ export function mcpHints(hosts: HostId[], bundleNames: string[], isGlobal: boole
   });
   if (servers.some((s) => s.name === 'playwright')) {
     hints.push('all tools: run `npx -y @playwright/mcp@latest install-browser chromium` once to download the browser');
+  }
+  if (servers.some((s) => s.name === 'k6')) {
+    const k6Issue = checkK6Cli();
+    if (k6Issue) hints.push(`all tools: ${k6Issue}`);
   }
   return hints;
 }
