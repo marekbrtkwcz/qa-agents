@@ -1,0 +1,93 @@
+# `qa-agents` Architecture & Design
+
+## Overview
+
+`qa-agents` is a standalone, single-source toolkit of **skills**, **custom agents**, **commands**, **rules**, **orchestration packs**, and **MCP server configurations** for test automation engineers.
+
+All content is authored once in host-neutral Markdown and YAML under `src/` and compiled by pure **TypeScript ESM** scripts (`scripts/`) into native layouts for **6 AI coding agents**:
+
+- **GitHub Copilot**
+- **Claude Code**
+- **OpenAI Codex**
+- **Google Antigravity**
+- **Mistral Vibe CLI**
+- **OpenCode**
+
+## Design Principles
+
+1. **Single Source of Truth (`src/`):** No copy-pasted prompts per tool. Tool-specific formats (`.agent.md`, `.toml`, `.instructions.md`, `plugin.json`, `marketplace.json`) are generated deterministically by `scripts/build.ts`.
+2. **Host-Neutral & Model-Agnostic:** Agents declare abstract `capabilities` (`read`, `search`, `edit`, `execute`, `web`, `agent`, `todo`) and `mcp` servers (`playwright`, `k6`), never IDE-specific tool names or hardcoded model versions.
+3. **Progressive Disclosure:** Core rules stay lean; detailed checklists, templates, and reference guides live in `SKILL.md` + `resources/` so agents load them only when needed.
+4. **Pure TypeScript ESM Tooling:** All build, validation, and installation scripts use `"type": "module"` and run natively on Node.js (`>=22.18`) with strict type-checking (`tsc --noEmit`) and zero CommonJS.
+5. **Local-First Distribution:** Install into any project or globally (`~/`) using `npm link` (`qa-agents install ...`) without publishing to the npm registry, alongside native plugin marketplaces for Claude Code, GitHub Copilot, and OpenAI Codex.
+
+## Build & Distribution Flow
+
+```mermaid
+flowchart LR
+    subgraph Source["Single Source (src/ + bundles.yaml)"]
+        SK["src/skills/"]
+        CM["src/commands/"]
+        AG["src/agents/"]
+        RU["src/rules/"]
+        PK["src/packs/"]
+        MC["src/mcp/"]
+    end
+
+    Source --> V["npm run validate"]
+    V --> B["npm run build"]
+
+    B --> P["plugins/<bundle>/"]
+    B --> T["targets/<tool>/<bundle>/"]
+    B --> R["rules/<tool>/"]
+    B --> M["Marketplace manifests"]
+    B --> C["catalog/*.md + README.md"]
+
+    T --> I["qa-agents install"]
+    I --> U["Target Project or Global ~/"]
+```
+
+## Modular Bundles (`bundles.yaml`)
+
+| Bundle | Scope | Purpose |
+| --- | --- | --- |
+| `playwright-factory` | Core | Opinionated Playwright + TypeScript project bootstrap, architecture rules, and 4-stage test factory (`Planner → Simple Green Writer → Architectural Refactor → Code Review`) across API, UI, and E2E layers + Playwright MCP. |
+| `qa-automation` | Core | Curated QA automation skills & commands: `unslop-tests`, `stabilizing-flaky-tests`, `diagnosing-test-failures`, `testing-api-contracts`, `mocking-network-and-time`, `automating-ci-test-pipelines`, `designing-functional-tests`, `reporting-bugs`, `auditing-accessibility`. |
+| `k6-performance` | Optional | Grafana k6 workload modeling, SLO thresholds, load/stress/spike/soak scenarios, OpenAPI-to-k6 scripts, percentile analysis, rules, and optional k6 MCP config. |
+| `security-testing` | Optional | Tester-scoped Web & API security testing: mandatory authorization gate, role-by-endpoint authz matrix, IDOR/access control checks, OWASP Top 10 / API Security Top 10, and Playwright negative security test patterns. |
+
+## Target Tool Layouts
+
+| Artifact | GitHub Copilot | Claude Code | OpenAI Codex | Google Antigravity | Mistral Vibe CLI | OpenCode |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Skills** | `.github/skills/<name>/` | `.claude/skills/<name>/` | `.agents/skills/<name>/` | `.agents/skills/<name>/` | `.vibe/skills/<name>/` | `.opencode/skills/<name>/` |
+| **Commands** | User-invoked skill | User-invoked skill (`/name`) | User-invoked skill (`$name` + `openai.yaml`) | User-invoked skill | User-invoked skill (`user-invocable: true`) | `.opencode/commands/<name>.md` |
+| **Agents** | `.github/agents/<name>.agent.md` | `.claude/agents/<name>.md` | `.codex/agents/<name>.toml` | Plugin + skill prompt | `.vibe/agents/<name>.toml` + `.vibe/prompts/<name>.md` | `.opencode/agents/<name>.md` |
+| **Rules** | `.github/instructions/<slug>.instructions.md` | `.claude/rules/<slug>.md` | `.agents/rules/<slug>.md` + `AGENTS.md` | `.agents/rules/<slug>.md` + `AGENTS.md` | `.vibe/rules/<slug>.md` + `AGENTS.md` | `.opencode/rules/<slug>.md` + `AGENTS.md` |
+| **MCP Config** | Snippet / docs | `.mcp.json` | `mcp.json` | `mcp_config.json` | `config.toml` snippet | `opencode.jsonc` snippet |
+
+## Local CLI Installer
+
+Link once inside the `qa-agents` repository:
+
+```bash
+npm link
+```
+
+Then use from any project directory:
+
+```bash
+# List available bundles and target tools
+qa-agents list
+
+# Install selected bundles for chosen tools into the current project
+qa-agents install --tools claude,opencode,vibe --bundles playwright-factory,k6-performance
+
+# Preview changes without writing files
+qa-agents install --tools all --bundles all --dry-run
+
+# Install globally into home directories (~/.claude, ~/.vibe, ~/.config/opencode, ...)
+qa-agents install --global --tools antigravity,codex --bundles playwright-factory,qa-automation
+```
+
+When updating `AGENTS.md`, the installer manages only the delimited section (`<!-- qa-agents:start --> ... <!-- qa-agents:end -->`) so existing project instructions are never overwritten.

@@ -1,0 +1,90 @@
+# Modular bundles built for all 6 supported AI coding agents:
+# GitHub Copilot, Claude Code, OpenAI Codex, Google Antigravity, Mistral Vibe CLI, OpenCode.
+# Each skill, command, agent, and rule belongs to a bundle.
+
+playwright-factory:
+  icon: 🎭
+  description: Opinionated Playwright + TypeScript test automation factory (project bootstrap, architecture rules, and 4-stage Planner -> Writer -> Refactor -> Review pipeline across API, UI, and E2E).
+  skills:
+    - setup-playwright-project
+    - playwright-factory-conventions
+  commands:
+    - init-playwright-project
+    - plan-api-tests
+    - plan-ui-tests
+    - plan-e2e-tests
+    - review-playwright-tests
+  agents:
+    - api-test-planner
+    - api-test-writer
+    - api-test-refactor
+    - api-test-code-review
+    - ui-test-planner
+    - ui-test-writer
+    - ui-test-refactor
+    - ui-test-code-review
+    - e2e-test-planner
+    - e2e-test-writer
+    - e2e-test-refactor
+    - e2e-test-code-review
+  rules:
+    - playwright-architecture
+    - playwright-ui
+    - playwright-api
+    - playwright-e2e
+  packs:
+    - playwright-orchestrator
+  mcp:
+    - playwright
+
+qa-automation:
+  icon: 🤖
+  description: Curated QA automation craft — test unslopping, flaky test stabilization, failure diagnosis, API contract testing, network/time mocking, CI pipelines, functional test design, bug reporting, and accessibility auditing.
+  skills:
+    - unslop-tests
+    - stabilizing-flaky-tests
+    - diagnosing-test-failures
+    - testing-api-contracts
+    - mocking-network-and-time
+    - automating-ci-test-pipelines
+    - designing-functional-tests
+    - reporting-bugs
+    - auditing-accessibility
+  commands:
+    - fix-tests
+    - stabilize-flaky-tests
+    - explain-test-failure
+    - bug-report
+    - a11y-audit
+  agents: []
+  rules: []
+  mcp:
+    - playwright
+
+k6-performance:
+  icon: 📈
+  description: Optional performance and load testing with Grafana k6 — workload modeling, SLO thresholds, load/stress/spike/soak scenarios, OpenAPI-to-k6 authoring, and percentile-based analysis.
+  skills:
+    - k6-performance-testing
+  commands:
+    - k6-load-test
+    - k6-analyze-results
+  agents:
+    - k6-performance-engineer
+  rules:
+    - k6-performance
+  mcp:
+    - k6
+
+security-testing:
+  icon: 🔐
+  description: Optional tester-scoped Web and API security testing — authorization gate, role-by-endpoint authz matrix, IDOR/access control checks, OWASP Top 10 & API Security Top 10, and Playwright negative security checks.
+  skills:
+    - testing-application-security
+  commands:
+    - security-authz-matrix
+    - security-api-audit
+  agents:
+    - security-test-engineer
+  rules:
+    - security-testing

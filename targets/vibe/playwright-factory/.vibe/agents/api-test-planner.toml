@@ -1,0 +1,20 @@
+schema_version = 1
+agent_type = "subagent"
+display_name = "API Test Planner"
+description = "Generate automation-ready API test plans from OpenAPI documentation into 3 separate scenario groups (schema validation, positive scenarios, negative & business validations). Never writes code."
+system_prompt_id = "api-test-planner"
+
+[tools.read_file]
+permission = "always"
+
+[tools.grep]
+permission = "always"
+
+[tools.write_file]
+permission = "ask"
+
+[tools.search_replace]
+permission = "ask"
+
+[tools.bash]
+permission = "never"

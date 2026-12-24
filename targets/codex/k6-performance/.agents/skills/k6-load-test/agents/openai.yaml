@@ -1,0 +1,4 @@
+interface:
+  display_name: Create Grafana k6 Load Test
+policy:
+  allow_implicit_invocation: false

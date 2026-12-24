@@ -1,0 +1,4 @@
+interface:
+  display_name: Analyze Grafana k6 Results
+policy:
+  allow_implicit_invocation: false

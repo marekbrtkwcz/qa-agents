@@ -1,0 +1,4 @@
+interface:
+  display_name: Plan API Tests from OpenAPI
+policy:
+  allow_implicit_invocation: false

@@ -1,0 +1,6 @@
+{
+  "name": "k6-performance",
+  "version": "0.1.0",
+  "description": "Optional performance and load testing with Grafana k6 — workload modeling, SLO thresholds, load/stress/spike/soak scenarios, OpenAPI-to-k6 authoring, and percentile-based analysis.",
+  "license": "MIT"
+}

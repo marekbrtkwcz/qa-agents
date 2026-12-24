@@ -1,0 +1,13 @@
+// Merge into opencode.jsonc
+{
+  "mcp": {
+    "k6": {
+      "type": "local",
+      "command": [
+        "npx",
+        "-y",
+        "@grafana/mcp-k6"
+      ]
+    }
+  }
+}

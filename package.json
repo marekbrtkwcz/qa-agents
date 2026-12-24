@@ -1,0 +1,42 @@
+{
+  "name": "qa-agents",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Standalone multi-agent test automation toolkit (Playwright + TS, QA automation, Grafana k6, Security) for GitHub Copilot, Claude Code, OpenAI Codex, Google Antigravity, Mistral Vibe CLI, and OpenCode.",
+  "bin": {
+    "qa-agents": "./scripts/install.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "validate": "node scripts/validate.ts",
+    "build": "node scripts/build.ts",
+    "check": "node scripts/build.ts --check",
+    "lint": "npm run typecheck && npm run validate && npm run check"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "license": "MIT",
+  "keywords": [
+    "qa-agents",
+    "agent-skills",
+    "playwright",
+    "test-automation",
+    "k6",
+    "security-testing",
+    "github-copilot",
+    "claude-code",
+    "codex",
+    "antigravity",
+    "mistral-vibe",
+    "opencode"
+  ],
+  "dependencies": {
+    "yaml": "^2.7.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "typescript": "^5.8.3"
+  }
+}

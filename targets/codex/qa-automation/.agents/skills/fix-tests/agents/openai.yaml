@@ -1,0 +1,4 @@
+interface:
+  display_name: Fix Failing Tests
+policy:
+  allow_implicit_invocation: false

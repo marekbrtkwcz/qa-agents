@@ -1,0 +1,7 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "playwright-factory",
+  "version": "0.1.0",
+  "description": "Opinionated Playwright + TypeScript test automation factory (project bootstrap, architecture rules, and 4-stage Planner -> Writer -> Refactor -> Review pipeline across API, UI, and E2E).",
+  "license": "MIT"
+}
