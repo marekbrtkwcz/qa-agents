@@ -1,6 +1,6 @@
 ---
 name: setup-playwright-project
-description: "Set up a production-ready Playwright + TypeScript test automation project from scratch. Creates the layered src/{api,ui,fixtures,data,utils} and tests/{api,ui,e2e} layout, tsconfig path aliases, npm scripts, Biome, dotenv, faker, zod, HTTP status constants, APIRequest wrapper, split+merged fixtures with request logger, playwright.config.ts projects, .gitignore, and .env templates. Use when initializing or scaffolding a new Playwright TypeScript repository."
+description: "Set up a production-ready Playwright + TypeScript test automation project from scratch. Creates the layered src/{api,ui,fixtures,data,utils} and tests/{unit,api,ui,e2e} layout, tsconfig path aliases, npm scripts, Biome, dotenv, faker, zod, HTTP status constants, APIRequest wrapper, split+merged fixtures with request logger, playwright.config.ts projects, .gitignore, and .env templates. Use when initializing or scaffolding a new Playwright TypeScript repository."
 user-invocable: true
 ---
 
@@ -15,7 +15,7 @@ Create the following directories (with `.gitkeep` in empty leaf directories):
 - `src/api/{consts,models,factories,requests,steps}`
 - `src/ui/{pages,components,models,factories}`
 - `src/{fixtures,data,utils}`
-- `tests/{api,ui,e2e}`
+- `tests/{unit,api,ui,e2e}`
 - `docs/openapi`
 - `docs/scenarios/{api,ui,e2e}`
 
@@ -41,7 +41,7 @@ If Chromium later fails to start on Linux because of missing system libraries, t
 
 ## Step 4: Configure `playwright.config.ts` & `.gitignore`
 
-1. Create `playwright.config.ts` from the template. It loads `.env` and defines three projects: `api` (`./tests/api`, `API_URL`), `ui` (`./tests/ui`, `UI_URL`), and `e2e` (`./tests/e2e`, `UI_URL`).
+1. Create `playwright.config.ts` from the template. It loads `.env` and defines four projects: `unit` (`./tests/unit`, no browser), `api` (`./tests/api`, `API_URL`), `ui` (`./tests/ui`, `UI_URL`), and `e2e` (`./tests/e2e`, `UI_URL`).
 2. If a config already exists, keep the user's settings and add only what is missing.
 3. Ensure `.gitignore` ignores `.env`, `node_modules/`, `playwright-report/`, `test-results/`, `.playwright-mcp/`.
 

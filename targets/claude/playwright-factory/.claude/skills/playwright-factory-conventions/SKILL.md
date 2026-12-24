@@ -17,9 +17,9 @@ This skill defines the shared conventions used by all 12 Playwright Factory agen
 ## Mandatory Work Summary
 
 Every factory agent ends its response with a structured **Work Summary**:
-- Files Created / Modified (table)
-- Verification Result (commands run, green count, or blockers)
-- Key Decisions & Trade-offs
+- 📁 Files Created / Modified (table)
+- ✅ Verification Result (commands run, green count, or ❌ blockers)
+- 💡 Key Decisions & Trade-offs
 
 ## Reference Checklists
 
