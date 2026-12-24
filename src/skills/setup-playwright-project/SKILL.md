@@ -59,7 +59,7 @@ Using `./resources/templates.md`, create:
 
 ## Step 6: Create Environment Templates
 
-Create `.env` (local, untracked) and `.env.example` (committed) with `UI_URL`, `API_URL`, `LOGGER=true`, and `OPENAPI_SPEC=docs/openapi/YOUR_API_SPEC.openapi.json`.
+Create `.env` (local, untracked) and `.env.example` (committed) with `UI_URL`, `API_URL`, `API_LOGGER=fail-only` (`off | console | report | all | fail-only`), and `OPENAPI_SPEC=docs/openapi/YOUR_API_SPEC.openapi.json`.
 
 ## Step 7: Install and Update Everything (Mandatory)
 

@@ -103,6 +103,9 @@ qa-agents install --tools all --bundles all --dry-run
 
 # Install globally into home directories (~/.claude, ~/.vibe, ~/.config/opencode, ...)
 qa-agents install --global --tools antigravity,codex --bundles playwright-factory,qa-automation
+
+# Uninstall selected bundles or tools cleanly (restores managed AGENTS.md and MCP entries)
+qa-agents uninstall --tools vibe --bundles k6-performance
 ```
 
 The installer (`scripts/lib/installer.ts`) computes the full set of files for everything installed so far plus the new selection, compares it with the disk and with `.qa-agents/manifest.json`, and only then writes. `install` and `uninstall` are the same operation with a different selection. The manifest stores hashes of installed files, so files changed by hand are kept unless `--force` is given. In `AGENTS.md` only the delimited section (`<!-- qa-agents:start --> ... <!-- qa-agents:end -->`) is managed, and MCP servers are merged into existing JSON without replacing the user's own.

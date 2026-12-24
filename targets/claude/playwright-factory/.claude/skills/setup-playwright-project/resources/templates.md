@@ -189,17 +189,124 @@ export class APIRequest {
 ## `src/fixtures/api.logger.fixture.ts`
 
 ```ts
-import { type APIRequestContext, type APIResponse, test as base } from '@playwright/test';
+import { type APIRequestContext, type APIResponse, type TestInfo, test as base } from '@playwright/test';
 
-const isLoggerEnabled = process.env.LOGGER === 'true';
+type LoggerMode = 'off' | 'console' | 'report' | 'all' | 'fail-only';
+
+interface ApiLogEntry {
+  method: string;
+  url: string;
+  status: number;
+  elapsedMs: number;
+  requestHeaders?: Record<string, string>;
+  requestBody?: unknown;
+  responseHeaders: Record<string, string>;
+  responseBody?: unknown;
+}
+
 const HTTP_METHODS = ['get', 'post', 'put', 'patch', 'delete', 'head', 'fetch'] as const;
+const MAX_BODY_LENGTH = 4000;
+const REDACTED_HEADERS = new Set(['authorization', 'cookie', 'set-cookie', 'x-api-key', 'proxy-authorization']);
+const REDACTED_KEYS = /password|token|secret|apikey|api_key/i;
+
+const ANSI = {
+  reset: '\x1b[0m',
+  bold: '\x1b[1m',
+  dim: '\x1b[2m',
+  green: '\x1b[32m',
+  yellow: '\x1b[33m',
+  red: '\x1b[31m',
+  cyan: '\x1b[36m',
+} as const;
+
+function resolveMode(): LoggerMode {
+  const raw = process.env.API_LOGGER?.toLowerCase();
+  if (raw === 'off' || raw === 'console' || raw === 'report' || raw === 'all' || raw === 'fail-only') {
+    return raw;
+  }
+  return process.env.LOGGER === 'true' ? 'console' : 'fail-only';
+}
 
 function statusIcon(status: number): string {
   if (status >= 500) return '❌';
   return status >= 400 ? '⚠️' : '✅';
 }
 
-function wrapRequest(ctx: APIRequestContext): APIRequestContext {
+function statusColor(status: number): string {
+  if (status >= 400) return ANSI.red;
+  return status >= 300 ? ANSI.yellow : ANSI.green;
+}
+
+function redactHeaders(headers: Record<string, string> | undefined): Record<string, string> | undefined {
+  if (!headers) return undefined;
+  const result: Record<string, string> = {};
+  for (const [key, value] of Object.entries(headers)) {
+    result[key] = REDACTED_HEADERS.has(key.toLowerCase()) ? '[REDACTED]' : value;
+  }
+  return result;
+}
+
+function redactValue(value: unknown, depth = 0): unknown {
+  if (depth > 6 || value === null || typeof value !== 'object') return value;
+  if (Array.isArray(value)) return value.map((item) => redactValue(item, depth + 1));
+  const out: Record<string, unknown> = {};
+  for (const [key, val] of Object.entries(value as Record<string, unknown>)) {
+    out[key] = REDACTED_KEYS.test(key) ? '[REDACTED]' : redactValue(val, depth + 1);
+  }
+  return out;
+}
+
+function truncate(text: string): string {
+  return text.length > MAX_BODY_LENGTH
+    ? `${text.slice(0, MAX_BODY_LENGTH)}\n... [truncated ${text.length - MAX_BODY_LENGTH} chars]`
+    : text;
+}
+
+async function parseResponseBody(response: APIResponse): Promise<unknown> {
+  try {
+    const contentType = response.headers()['content-type'] ?? '';
+    if (contentType.includes('application/json')) {
+      return redactValue(await response.json());
+    }
+    const text = await response.text();
+    return text ? truncate(text) : undefined;
+  } catch {
+    return '[unreadable response body]';
+  }
+}
+
+function printConsoleEntry(entry: ApiLogEntry): void {
+  const color = statusColor(entry.status);
+  const header =
+    `${statusIcon(entry.status)} ${ANSI.bold}${ANSI.cyan}[${entry.method}]${ANSI.reset} ` +
+    `${entry.url} ${color}${ANSI.bold}${entry.status}${ANSI.reset} ${ANSI.dim}(${entry.elapsedMs}ms)${ANSI.reset}`;
+  console.log(header);
+  if (entry.requestBody !== undefined) {
+    console.log(`${ANSI.dim}  req:${ANSI.reset} ${truncate(JSON.stringify(entry.requestBody, null, 2))}`);
+  }
+  if (entry.responseBody !== undefined) {
+    const rendered =
+      typeof entry.responseBody === 'string' ? entry.responseBody : JSON.stringify(entry.responseBody, null, 2);
+    console.log(`${ANSI.dim}  res:${ANSI.reset} ${truncate(rendered)}`);
+  }
+}
+
+async function attachReportEntry(testInfo: TestInfo, entry: ApiLogEntry, index: number): Promise<void> {
+  const safePath = entry.url.replace(/^https?:\/\/[^/]+/, '');
+  await testInfo.attach(`${index + 1}. API ${entry.method} ${safePath} -> ${entry.status} (${entry.elapsedMs}ms)`, {
+    body: Buffer.from(`${JSON.stringify(entry, null, 2)}\n`, 'utf8'),
+    contentType: 'application/json',
+  });
+}
+
+function wrapRequest(
+  ctx: APIRequestContext,
+  mode: LoggerMode,
+  testInfo: TestInfo,
+  buffer: ApiLogEntry[],
+): APIRequestContext {
+  if (mode === 'off') return ctx;
+
   return new Proxy(ctx, {
     get(target, prop: string) {
       if ((HTTP_METHODS as readonly string[]).includes(prop)) {
@@ -208,13 +315,24 @@ function wrapRequest(ctx: APIRequestContext): APIRequestContext {
           const response = await (
             target as unknown as Record<string, (u: string, o?: unknown) => Promise<APIResponse>>
           )[prop](url, options);
-          if (isLoggerEnabled) {
-            const elapsed = Date.now() - started;
-            const status = response.status();
-            console.log(
-              `${statusIcon(status)} [API] ${prop.toUpperCase()} ${response.url()} -> ${status} (${elapsed}ms)`,
-            );
-          }
+
+          const method =
+            prop === 'fetch' && typeof options?.method === 'string' ? options.method.toUpperCase() : prop.toUpperCase();
+          const entry: ApiLogEntry = {
+            method,
+            url: response.url(),
+            status: response.status(),
+            elapsedMs: Date.now() - started,
+            requestHeaders: redactHeaders(options?.headers as Record<string, string> | undefined),
+            requestBody: options?.data !== undefined ? redactValue(options.data) : undefined,
+            responseHeaders: redactHeaders(response.headers()) ?? {},
+            responseBody: await parseResponseBody(response),
+          };
+
+          const index = buffer.push(entry) - 1;
+          if (mode === 'console' || mode === 'all') printConsoleEntry(entry);
+          if (mode === 'report' || mode === 'all') await attachReportEntry(testInfo, entry, index);
+
           return response;
         };
       }
@@ -225,8 +343,17 @@ function wrapRequest(ctx: APIRequestContext): APIRequestContext {
 }
 
 export const test = base.extend<{ request: APIRequestContext }>({
-  request: async ({ request }, use) => {
-    await use(wrapRequest(request));
+  request: async ({ request }, use, testInfo) => {
+    const mode = resolveMode();
+    const buffer: ApiLogEntry[] = [];
+    await use(wrapRequest(request, mode, testInfo, buffer));
+
+    if (mode === 'fail-only' && testInfo.status !== testInfo.expectedStatus) {
+      for (const [index, entry] of buffer.entries()) {
+        printConsoleEntry(entry);
+        await attachReportEntry(testInfo, entry, index);
+      }
+    }
   },
 });
 
@@ -330,6 +457,6 @@ test-results/
 ```env
 UI_URL=
 API_URL=
-LOGGER=true
+API_LOGGER=fail-only
 OPENAPI_SPEC=docs/openapi/YOUR_API_SPEC.openapi.json
 ```
