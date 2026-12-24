@@ -1,0 +1,66 @@
+---
+name: setup-playwright-project
+description: "Set up a production-ready Playwright + TypeScript test automation project from scratch. Creates the layered src/{api,ui,fixtures,data,utils} and tests/{api,ui,e2e} layout, tsconfig path aliases, npm scripts, Biome, dotenv, faker, zod, HTTP status constants, APIRequest wrapper, split+merged fixtures with request logger, playwright.config.ts projects, .gitignore, and .env templates. Use when initializing or scaffolding a new Playwright TypeScript repository."
+user-invocable: true
+---
+
+# Setup Playwright + TypeScript Project
+
+Follow these steps in order without skipping any step. Reference `./resources/templates.md` for the exact boilerplate contents of every file.
+
+## Step 1: Create Directory Structure
+
+Create the following directories (with `.gitkeep` in empty leaf directories):
+
+- `src/api/{consts,models,factories,requests,steps}`
+- `src/ui/{pages,components,models,factories}`
+- `src/{fixtures,data,utils}`
+- `tests/{api,ui,e2e}`
+- `docs/openapi`
+- `docs/scenarios/{api,ui,e2e}`
+
+## Step 2: Install Dependencies
+
+If there is no `package.json`, run `npm init -y` first. Keep an existing `"type"` field as it is: the templates work with both CommonJS and ES modules.
+
+```bash
+npm install -D @playwright/test typescript @types/node @biomejs/biome npm-check-updates dotenv @faker-js/faker zod
+npx playwright install chromium
+npx -y @playwright/mcp@latest install-browser chromium
+```
+
+Chromium is the only browser this setup uses. The second command is needed because the Playwright MCP server ships its own Playwright version, which expects its own Chromium build.
+
+If Chromium later fails to start on Linux because of missing system libraries, tell the user to run `npx playwright install-deps chromium`, which needs administrator rights.
+
+## Step 3: Configure `tsconfig.json`, `biome.json` & `package.json`
+
+1. Create `tsconfig.json` from the template: strict mode, `module: "ESNext"`, `moduleResolution: "Bundler"`, `noEmit`, and the path aliases (`@api/*`, `@ui/*`, `@data/*`, `@utils/*`, `@fixtures/*`). Do **not** switch to `NodeNext` (it rejects the extensionless alias imports in ES module projects) or add the deprecated `baseUrl`.
+2. Create `biome.json` from the template. Biome formats and lints. It reports `waitForTimeout`, `networkidle`, `page.pause()`, `test.only`, and un-awaited `expect(...)` assertions. It does **not** reliably report an un-awaited action such as `page.click()` inside a test, so keep checking those in review. If the project already uses another formatter or linter, ask before replacing it.
+3. Merge the npm scripts into the existing `package.json`. Never replace the whole file.
+
+## Step 4: Configure `playwright.config.ts` & `.gitignore`
+
+1. Create `playwright.config.ts` from the template. It loads `.env` and defines three projects: `api` (`./tests/api`, `API_URL`), `ui` (`./tests/ui`, `UI_URL`), and `e2e` (`./tests/e2e`, `UI_URL`).
+2. If a config already exists, keep the user's settings and add only what is missing.
+3. Ensure `.gitignore` ignores `.env`, `node_modules/`, `playwright-report/`, `test-results/`, `.playwright-mcp/`.
+
+## Step 5: Create Base API & Fixture Infrastructure
+
+Using `./resources/templates.md`, create:
+
+1. `src/api/consts/http.status.codes.const.ts`
+2. `src/api/consts/api.endpoints.const.ts`
+3. `src/api/requests/api.request.ts`
+4. `src/fixtures/api.logger.fixture.ts`
+5. `src/fixtures/api.fixture.ts`
+6. `src/fixtures/pages.fixture.ts`
+7. `src/fixtures/test.fixture.ts` (pure `mergeTests` entry point)
+
+## Step 6: Create Environment Templates
+
+Create `.env` (local, untracked) and `.env.example` (committed) with `UI_URL`, `API_URL`, `LOGGER=true`, and `OPENAPI_SPEC=docs/openapi/YOUR_API_SPEC.openapi.json`.
+
+## Verification
+
+Run `npm run format` once, then `npm run typecheck`, `npm run lint`, and `npm run test:list`. The last three must exit without errors. `test:list` reports 0 tests until the first spec is written.

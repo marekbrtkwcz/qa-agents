@@ -1,0 +1,7 @@
+# Add to .vibe/config.toml or ~/.vibe/config.toml
+
+[[mcp_servers]]
+name = "playwright"
+transport = "stdio"
+command = "npx"
+args = ["-y","@playwright/mcp@latest","--browser","chromium"]

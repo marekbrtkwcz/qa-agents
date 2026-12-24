@@ -1,0 +1,4 @@
+interface:
+  display_name: Plan Hybrid E2E Tests
+policy:
+  allow_implicit_invocation: false

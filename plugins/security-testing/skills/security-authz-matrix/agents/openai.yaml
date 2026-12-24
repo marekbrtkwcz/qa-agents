@@ -1,0 +1,4 @@
+interface:
+  display_name: Build Authorization Matrix
+policy:
+  allow_implicit_invocation: false

@@ -1,0 +1,20 @@
+schema_version = 1
+agent_type = "subagent"
+display_name = "Security Test Engineer (QA Scope)"
+description = "Builds role-by-endpoint authorization matrices, audits Web/API security controls against OWASP Top 10 & API Security Top 10, and writes safe Playwright negative security regression tests."
+system_prompt_id = "security-test-engineer"
+
+[tools.read_file]
+permission = "always"
+
+[tools.grep]
+permission = "always"
+
+[tools.write_file]
+permission = "ask"
+
+[tools.edit]
+permission = "ask"
+
+[tools.bash]
+permission = "ask"

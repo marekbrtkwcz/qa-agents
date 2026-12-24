@@ -1,0 +1,109 @@
+# QA Automation Rules
+
+## Rule: playwright-architecture
+
+**Applies to:** `src/**/*.ts`, `tests/**/*.ts`, `playwright.config.ts`
+
+# Playwright + TypeScript Architecture Rules
+
+Prioritize readability, maintainability, stability (low flaky rate), and clear separation of responsibilities.
+
+## Directory Layout
+
+- `src/api/consts/` — API endpoint paths and HTTP status code constants (`*.const.ts`)
+- `src/api/models/` — TypeScript interfaces and Zod schemas (`*.model.ts`)
+- `src/api/factories/` — API JSON payload builders using `@faker-js/faker` (`*.factory.ts`)
+- `src/api/requests/` — HTTP request wrappers over `APIRequestContext` (`*.api.request.ts`)
+- `src/api/steps/` — Multi-step business API operations (`*.api.steps.ts`)
+- `src/ui/pages/` — Page Object classes (`*.page.ts`)
+- `src/ui/components/` — Reusable UI components (`*.component.ts`)
+- `src/ui/models/` — UI domain form models (`*.model.ts`)
+- `src/ui/factories/` — UI form data builders (`*.factory.ts`)
+- `src/fixtures/` — Split Playwright fixtures merged in `test.fixture.ts` (`*.fixture.ts`)
+- `src/data/` — Shared static constants, enums, seed values
+- `src/utils/` — Stateless helpers
+- `tests/{api,ui,e2e}/` — Test specs only (`*.spec.ts`)
+- `docs/openapi/` — OpenAPI/Swagger specs (`OPENAPI_SPEC` in `.env`)
+- `docs/scenarios/{api,ui,e2e}/` — Agent-generated test scenario plans
+
+## Separation & Fixtures
+
+- `src/` contains reusable code only — never test scenarios.
+- `tests/` contains spec files and scenario-level assertions only.
+- Use path aliases (`@api/*`, `@ui/*`, `@fixtures/*`, `@data/*`, `@utils/*`) instead of deep relative imports.
+- Tests always import `test` and `expect` from `@fixtures/test.fixture` (merged via `mergeTests`) once refactored.
+- Load environment variables from `.env` via `dotenv`; never commit `.env` and always keep `.env.example` in sync.
+
+## Strict TypeScript & Execution
+
+- Strict TypeScript: no `any`, explicit return types on public methods, `readonly` for immutable fields.
+- Chromium is the only browser for tests and for live UI inspection. Do not add Firefox, WebKit, or branded-browser projects unless the user asks.
+- Prefer npm scripts (`npm test`, `npm run test:api`, `npm run test:ui`, `npm run test:e2e`) over raw CLI commands.
+
+---
+
+## Rule: playwright-ui
+
+**Applies to:** `tests/ui/**/*.spec.ts`, `src/ui/**/*.ts`
+
+# Playwright UI Testing Rules
+
+## Page Object Model
+
+- Use Page Objects (`*.page.ts`) and Components (`*.component.ts`) for all page-level interactions.
+- Inject Page Objects via fixtures (`pages.fixture.ts`); avoid `new SomePage(page)` inside refactored tests.
+- Keep assertions inside spec files, never inside Page Objects.
+- Keep selectors out of test specs once a Page Object exists.
+
+## Locator Priority
+
+Always prefer Playwright built-in semantic locators in this exact order:
+
+1. `getByRole` — preferred for interactive elements
+2. `getByLabel` — form fields
+3. `getByPlaceholder`
+4. `getByText`
+5. `getByTestId`
+6. `locator('css')` — last resort when no semantic locator applies
+
+Never use XPath, brittle CSS chains, or `nth-child` selectors.
+
+## Auto-Retrying Assertions & Waits
+
+- Always use web-first auto-retrying assertions (`toBeVisible`, `toHaveText`, `toHaveValue`, `toHaveURL`, `toBeEnabled`, `toBeChecked`).
+- Avoid asserting on resolved `.textContent()` or `.innerText()` values that bypass auto-retry.
+- Never use `waitForTimeout()`.
+- Use `expect.soft()` when multiple independent assertions should execute before failing.
+- Add failure context messages when intent is not obvious: `expect(banner, 'should show success banner').toBeVisible()`.
+
+---
+
+## Rule: playwright-api
+
+**Applies to:** `tests/api/**/*.spec.ts`, `src/api/**/*.ts`
+
+# Playwright API Testing Rules
+
+- Never use Page Objects or browser `page` fixtures in API tests.
+- Use `OPENAPI_SPEC` (from `.env`) as the single source of truth for endpoints, schemas, and validations.
+- Reuse `APIRequest`, `<Resource>APIRequest`, and `<Resource>APISteps` injected via `api.fixture.ts`.
+- Import HTTP status codes from `@api/consts/http.status.codes.const` and URLs from `@api/consts/api.endpoints.const`.
+- Assert exact status codes (`expect(response.status()).toBe(HTTP_200_OK)`), never rely on `response.ok()` alone.
+- Validate status code, key response body fields, critical headers, and runtime response schemas using `zod`.
+- Keep API setup and teardown fast, deterministic, and independent per test.
+
+---
+
+## Rule: playwright-e2e
+
+**Applies to:** `tests/e2e/**/*.spec.ts`
+
+# Playwright E2E Testing Rules
+
+- Keep E2E tests focused on critical business flows only.
+- Always follow the hybrid flow: **API Setup → Verify Setup → UI Action → Verify UI → Verify API → API Cleanup**.
+- Never use UI for test data setup when an API endpoint exists.
+- Always verify final persisted state through both UI and API — UI verification alone is insufficient.
+- Every test must be fully independent with no shared mutable state and mandatory API cleanup.
+- Group related scenarios with `test.describe()` and tag appropriately (`@smoke`, `@regression`).
+- Never hardcode URLs or credentials; rely on `baseURL` and `.env`.

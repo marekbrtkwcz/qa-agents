@@ -1,0 +1,10 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "qa-automation",
+  "version": "0.1.0",
+  "description": "Curated QA automation craft — test unslopping, flaky test stabilization, failure diagnosis, API contract testing, network/time mocking, CI pipelines, functional test design, bug reporting, and accessibility auditing.",
+  "author": {
+    "name": "Marek Bortkiewicz"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,30 @@
+{
+  "name": "qa-agents",
+  "owner": {
+    "name": "Marek Bortkiewicz"
+  },
+  "version": "0.1.0",
+  "description": "Standalone multi-agent test automation toolkit (Playwright + TS, QA automation, Grafana k6, Security) for GitHub Copilot, Claude Code, OpenAI Codex, Google Antigravity, Mistral Vibe CLI, and OpenCode.",
+  "plugins": [
+    {
+      "name": "playwright-factory",
+      "description": "Opinionated Playwright + TypeScript test automation factory (project bootstrap, architecture rules, and 4-stage Planner -> Writer -> Refactor -> Review pipeline across API, UI, and E2E).",
+      "source": "./plugins/playwright-factory"
+    },
+    {
+      "name": "qa-automation",
+      "description": "Curated QA automation craft — test unslopping, flaky test stabilization, failure diagnosis, API contract testing, network/time mocking, CI pipelines, functional test design, bug reporting, and accessibility auditing.",
+      "source": "./plugins/qa-automation"
+    },
+    {
+      "name": "k6-performance",
+      "description": "Optional performance and load testing with Grafana k6 — workload modeling, SLO thresholds, load/stress/spike/soak scenarios, OpenAPI-to-k6 authoring, and percentile-based analysis.",
+      "source": "./plugins/k6-performance"
+    },
+    {
+      "name": "security-testing",
+      "description": "Optional tester-scoped Web and API security testing — authorization gate, role-by-endpoint authz matrix, IDOR/access control checks, OWASP Top 10 & API Security Top 10, and Playwright negative security checks.",
+      "source": "./plugins/security-testing"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+schema_version = 1
+agent_type = "subagent"
+display_name = "API Test Refactor"
+description = "Refactor a single working Playwright API spec into production-ready layered architecture (APIRequest, APISteps, Zod models, Faker factories, HTTP constants, fixtures) while preserving behavior."
+system_prompt_id = "api-test-refactor"
+
+[tools.read_file]
+permission = "always"
+
+[tools.grep]
+permission = "always"
+
+[tools.write_file]
+permission = "ask"
+
+[tools.edit]
+permission = "ask"
+
+[tools.bash]
+permission = "ask"

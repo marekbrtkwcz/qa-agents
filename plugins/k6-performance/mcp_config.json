@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "k6": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@grafana/mcp-k6"
+      ]
+    }
+  }
+}

@@ -1,0 +1,4 @@
+interface:
+  display_name: Accessibility Audit (WCAG 2.2)
+policy:
+  allow_implicit_invocation: false

@@ -1,0 +1,56 @@
+{
+  "name": "qa-agents",
+  "interface": {
+    "displayName": "QA Agents — Test Automation Toolkit"
+  },
+  "plugins": [
+    {
+      "name": "playwright-factory",
+      "source": {
+        "source": "local",
+        "path": "./plugins/playwright-factory"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "qa-automation",
+      "source": {
+        "source": "local",
+        "path": "./plugins/qa-automation"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "k6-performance",
+      "source": {
+        "source": "local",
+        "path": "./plugins/k6-performance"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "security-testing",
+      "source": {
+        "source": "local",
+        "path": "./plugins/security-testing"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

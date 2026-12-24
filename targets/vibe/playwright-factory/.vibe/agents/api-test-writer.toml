@@ -1,0 +1,20 @@
+schema_version = 1
+agent_type = "subagent"
+display_name = "API Test Writer"
+description = "Write simple, passing Playwright TypeScript API tests from prepared API scenario files in a single spec file. Focuses on green, deterministic execution rather than architecture."
+system_prompt_id = "api-test-writer"
+
+[tools.read_file]
+permission = "always"
+
+[tools.grep]
+permission = "always"
+
+[tools.write_file]
+permission = "ask"
+
+[tools.edit]
+permission = "ask"
+
+[tools.bash]
+permission = "ask"

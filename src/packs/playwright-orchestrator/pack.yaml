@@ -1,0 +1,18 @@
+title: Playwright Factory Orchestrator
+description: "Coordinates the 4-stage Playwright + TypeScript test factory (Planner -> Simple Green Writer -> Architectural Refactor -> Code Review) across API, UI, and E2E layers with human stop-gates."
+orchestrator: playwright-orchestrator
+agents:
+  - api-test-planner
+  - api-test-writer
+  - api-test-refactor
+  - api-test-code-review
+  - ui-test-planner
+  - ui-test-writer
+  - ui-test-refactor
+  - ui-test-code-review
+  - e2e-test-planner
+  - e2e-test-writer
+  - e2e-test-refactor
+  - e2e-test-code-review
+mcp:
+  - playwright

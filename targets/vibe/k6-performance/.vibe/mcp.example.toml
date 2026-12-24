@@ -1,0 +1,7 @@
+# Add to .vibe/config.toml or ~/.vibe/config.toml
+
+[[mcp_servers]]
+name = "k6"
+transport = "stdio"
+command = "npx"
+args = ["-y","@grafana/mcp-k6"]

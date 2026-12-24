@@ -1,0 +1,20 @@
+schema_version = 1
+agent_type = "subagent"
+display_name = "UI Test Planner"
+description = "Plan automation-ready UI test scenarios by inspecting the live application with Playwright MCP and reviewing existing UI architecture. Never writes code."
+system_prompt_id = "ui-test-planner"
+
+[tools.read_file]
+permission = "always"
+
+[tools.grep]
+permission = "always"
+
+[tools.write_file]
+permission = "ask"
+
+[tools.edit]
+permission = "ask"
+
+[tools.bash]
+permission = "never"

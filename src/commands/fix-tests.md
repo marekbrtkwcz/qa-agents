@@ -1,0 +1,14 @@
+---
+name: fix-tests
+title: Fix Failing Tests
+description: "Diagnose failing tests, identify root cause (test bug vs application bug vs environment flake), apply minimal fix, and verify green execution."
+inputs:
+  target: "Test file, directory, or failing command"
+---
+
+Load the `diagnosing-test-failures` skill and apply it to the failing tests in `target`:
+1. Run the failing test(s) and capture the complete error output.
+2. Classify the root cause: **test bug**, **application defect**, or **environment/timing flake**.
+3. If it is a test bug, apply the smallest clean fix without weakening assertions.
+4. If it is an application bug, do NOT weaken the assertion — document the defect clearly or mark with `test.fixme('BUG: ...')` with reproduction evidence.
+5. Re-run the affected spec twice to confirm stability.
