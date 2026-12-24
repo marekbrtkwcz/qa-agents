@@ -151,6 +151,22 @@ test('should leave an empty project empty after uninstall', () => {
   assert.deepEqual(fs.readdirSync(project), []);
 });
 
+test('should preserve a pre-existing file that matches the generated content', () => {
+  const generated = fs.readFileSync(
+    path.resolve(import.meta.dirname, '../targets/claude/k6-performance', SKILL),
+    'utf8',
+  );
+  write(SKILL, generated);
+  const before = snapshot(project);
+
+  ok('install', '--tools', 'claude', '--bundles', 'k6-performance');
+
+  const manifest = JSON.parse(read('.qa-agents/manifest.json'));
+  assert.equal(manifest.files[SKILL], undefined);
+  ok('uninstall', '--tools', 'claude', '--bundles', 'k6-performance');
+  assert.deepEqual(snapshot(project), before);
+});
+
 test('should uninstall only the selected part and keep shared files', () => {
   ok('install', '--tools', 'antigravity', '--bundles', 'k6-performance');
   const before = snapshot(project);

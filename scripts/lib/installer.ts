@@ -297,11 +297,16 @@ export function planChanges(root: string, selection: Selection, options: { isGlo
     const recorded = old.files[file];
     if (current && !current.equals(content) && sha256(current) !== recorded && !options.force) {
       plan.warnings.push(`kept ${file}: it differs from the qa-agents version (use --force to overwrite)`);
-      if (recorded) next.files[file] = recorded;
+      if (recorded !== undefined) next.files[file] = recorded;
       continue;
     }
-    if (!current?.equals(content)) plan.writes.set(file, content);
-    next.files[file] = sha256(content);
+    const shouldWrite = !current?.equals(content);
+    if (shouldWrite) plan.writes.set(file, content);
+    // A matching pre-existing file is not ours unless it was already managed.
+    // Force takes ownership only when it actually overwrites that file.
+    if (recorded !== undefined || current === null || (options.force && shouldWrite)) {
+      next.files[file] = sha256(content);
+    }
   }
   for (const [file, recorded] of Object.entries(old.files)) {
     if (desired.files.has(file)) continue;
