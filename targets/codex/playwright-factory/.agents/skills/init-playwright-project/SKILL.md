@@ -14,4 +14,4 @@ Extract these from the user message or conversation. Ask for any required inputs
 
 - `projectDir`: Target directory (defaults to current workspace)
 
-Load and follow the `setup-playwright-project` skill step-by-step in order without skipping any step. Verify with `npx tsc --noEmit` and `npm run test:list`.
+Load and follow the `setup-playwright-project` skill step-by-step in order without skipping any step. Do not finish before the last step, `npm run deps:update`, has installed the latest packages and browsers, and the skill's verification checks pass.
