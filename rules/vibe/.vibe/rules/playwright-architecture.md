@@ -36,6 +36,11 @@ Prioritize readability, maintainability, stability (low flaky rate), and clear s
 - Test the application's own code in its own repository and runner, not here.
 - Run them with `npm run test:unit`, first and before the slower projects in CI.
 
+## Known Application Defects
+
+- Keep the correct assertion and call `test.fail(true, 'BUG: ...')` right before it. The run stays green and turns red once the bug is fixed.
+- Use `test.fixme()` only when running the test is unsafe or very slow.
+
 ## Emoji
 
 Use emoji where they help someone scan, at most one per line:

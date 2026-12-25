@@ -6,5 +6,5 @@ Load the `diagnosing-test-failures` skill and apply it to the failing tests in `
 1. Run the failing test(s) and capture the complete error output.
 2. Classify the root cause: **test bug**, **application defect**, or **environment/timing flake**.
 3. If it is a test bug, apply the smallest clean fix without weakening assertions.
-4. If it is an application bug, do NOT weaken the assertion — document the defect clearly or mark with `test.fixme('BUG: ...')` with reproduction evidence.
+4. If it is an application bug, do NOT weaken the assertion — report the defect with reproduction evidence and call `test.fail(true, 'BUG: ...')` right before the failing assertion, so the test turns red once the bug is fixed. Use `test.fixme()` only when running the test is unsafe or very slow.
 5. Re-run the affected spec twice to confirm stability.

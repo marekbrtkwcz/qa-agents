@@ -29,4 +29,5 @@ Simplicity beats architecture — do NOT create new Page Objects, Components, Fi
    - Mandatory API cleanup (using `try/finally` in this initial simple stage so cleanup runs even on failure)
    - Test title starting with `should`
 5. Run `npm run test:e2e -- <filename>.spec.ts` and verify it passes **twice in a row** (max 3 fix attempts before reporting blocker).
-6. End with the mandatory Work Summary.
+6. If a test fails because the application breaks its specification, do not bend the test and do not leave it red: follow Known Application Defects in the `playwright-factory-conventions` skill (`test.fail()` right before the failing assertion) and report the defect.
+7. End with the mandatory Work Summary.

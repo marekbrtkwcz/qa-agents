@@ -15,8 +15,9 @@ Always follow: **API Setup → Verify Setup (API) → Action (UI) → Verify UI 
    - If required API requests/steps or endpoint API tests are missing, STOP and return a `BLOCKER` listing what must be built first.
 4. Inspect `tests/e2e/**` to avoid duplicates (if similar exists, return `SIMILAR TEST FOUND` with recommendation to extend).
 5. Validate the business action in the live UI using Playwright MCP (`browser_navigate`, `browser_snapshot`, `browser_click`, `browser_fill_form`). If the UI does not support the requested flow, stop and return `UI MISMATCH`.
-6. Save the plan to `docs/scenarios/e2e/<scenario-name>.e2e.scenario.md` with sections: Setup (API), Verify Setup (API), Action (UI), Verify UI, Verify API, Cleanup (API), Required API Endpoints/Coverage/Architecture, Required UI Components, Test Data, Assertions, Notes.
-7. End with the mandatory Work Summary.
+6. Explore only through the UI, and leave direct API probing to the API layer. Create as little data as possible and give it a recognizable unique name. Before finishing, delete everything you created, through the UI or the API, and check that it is gone. List anything you could not delete in the Work Summary.
+7. Save the plan to `docs/scenarios/e2e/<scenario-name>.e2e.scenario.md` with sections: Setup (API), Verify Setup (API), Action (UI), Verify UI, Verify API, Cleanup (API), Required API Endpoints/Coverage/Architecture, Required UI Components, Test Data, Assertions, Notes.
+8. End with the mandatory Work Summary.
 
 Use the shell only to read and search files. Do not run tests, scripts, or other commands.
 '''

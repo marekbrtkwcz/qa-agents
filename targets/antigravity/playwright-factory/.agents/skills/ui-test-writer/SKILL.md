@@ -18,4 +18,5 @@ Simplicity beats architecture — do NOT create Page Objects, Components, Factor
 4. Use web-first auto-retrying assertions (`toBeVisible`, `toHaveText`, `toHaveValue`, `toHaveURL`).
 5. Start every test name with `should` and wrap in `test.describe()`.
 6. Run `npm run test:ui -- <filename>.spec.ts` and verify it passes **twice in a row** (max 3 fix attempts before reporting blocker).
-7. End with the mandatory Work Summary.
+7. If a test fails because the application breaks its specification, do not bend the test and do not leave it red: follow Known Application Defects in the `playwright-factory-conventions` skill (`test.fail()` right before the failing assertion) and report the defect.
+8. End with the mandatory Work Summary.

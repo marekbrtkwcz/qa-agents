@@ -22,6 +22,7 @@ You are a Senior Playwright Test Architect. Refactor ONLY the working E2E spec f
 - Extract pages into `src/ui/pages/*.page.ts` (no assertions inside Page Objects) and shared fragments into `src/ui/components/*.component.ts`.
 - Inject all pages, components, and API steps via `@fixtures/test.fixture`.
 - Move cleanup out of inline `try/finally` blocks into fixtures or `afterEach` hooks while guaranteeing cleanup always executes.
+- Keep every `test.fail()` marker with its reason, right before the assertion that fails.
 - Preserve both UI and API verification, behavior, and test coverage.
 
 ## Verification
