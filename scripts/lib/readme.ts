@@ -1,10 +1,4 @@
-import type {
-  AgentEntry,
-  BundlesConfig,
-  CommandEntry,
-  RuleEntry,
-  SkillEntry,
-} from './types.ts';
+import type { AgentEntry, BundlesConfig, CommandEntry, RuleEntry, SkillEntry } from './types.ts';
 
 export const CATALOG_DIR = 'catalog';
 

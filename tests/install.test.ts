@@ -255,3 +255,35 @@ test('should install globally with working rule links and uninstall cleanly', ()
   ok('uninstall', '--global');
   assert.deepEqual(fs.readdirSync(home), []);
 });
+
+test('should not print MCP hints or probe k6 on --dry-run', () => {
+  fakeK6('v1.7.0');
+  const output = ok('install', '--tools', 'all', '--bundles', 'k6-performance', '--dry-run');
+  assert.doesNotMatch(output, /Finish the MCP setup by hand/);
+  assert.ok(!fs.existsSync(path.join(base, 'k6-calls')));
+});
+
+test('should report status before install, when clean, and when files are modified or missing', () => {
+  assert.match(ok('status'), /Nothing installed/);
+  ok('install', '--tools', 'claude', '--bundles', 'k6-performance');
+  const clean = ok('status');
+  assert.match(clean, /claude\s+k6-performance/);
+  assert.match(clean, /All managed files match the manifest/);
+
+  write(SKILL, 'modified by user');
+  assert.match(ok('status'), /modified by hand: .*k6-performance-testing\/SKILL\.md/);
+
+  fs.rmSync(at(SKILL));
+  assert.match(ok('status'), /missing on disk: .*k6-performance-testing\/SKILL\.md/);
+});
+
+test('should run doctor checks for node, npx, and k6', () => {
+  const withoutTools = ok('doctor');
+  assert.match(withoutTools, /node: Node\.js v\d+/);
+  assert.match(withoutTools, /npx was not found on PATH/);
+  assert.match(withoutTools, /k6 was not found on PATH/);
+
+  fakeK6('v1.7.0');
+  const withK6 = ok('doctor');
+  assert.match(withK6, /k6: k6 1\.7\.0/);
+});

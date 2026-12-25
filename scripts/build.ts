@@ -106,12 +106,7 @@ function pluginReadme(
     out.push('## Skills', '', ...spec.skills.map((s) => `- [\`${s}\`](skills/${s}/SKILL.md)`), '');
   }
   if (bundleCommands.length) {
-    out.push(
-      '## Commands',
-      '',
-      ...bundleCommands.map((c) => `- \`/${c.slug}\`: ${c.data!.description}`),
-      '',
-    );
+    out.push('## Commands', '', ...bundleCommands.map((c) => `- \`/${c.slug}\`: ${c.data!.description}`), '');
   }
   if (bundleAgents.length) {
     out.push(
@@ -426,7 +421,7 @@ for (const dir of GENERATED_DIRS) {
 for (const [relPath, buf] of expected) {
   const absPath = path.join(repoRoot, relPath);
   const existing = fs.existsSync(absPath) ? fs.readFileSync(absPath) : null;
-  if (!existing || !existing.equals(buf)) {
+  if (!existing?.equals(buf)) {
     if (checkOnly) {
       diffs.push(existing ? `out of sync: ${relPath}` : `missing: ${relPath}`);
     } else {
