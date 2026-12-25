@@ -27,7 +27,7 @@ Refactor ONLY the spec file explicitly provided by the user. If no file path is 
 - `src/api/steps/<resource>.api.steps.ts` (multi-step business operations)
 - `src/fixtures/api.fixture.ts` & `@fixtures/test.fixture`
 
-Reuse existing layers before creating new ones. Never duplicate existing requests or steps.
+Reuse existing layers before creating new ones. Never duplicate existing requests or steps. Keep every `test.fail()` marker with its reason, right before the assertion that fails.
 
 ## Verification
 

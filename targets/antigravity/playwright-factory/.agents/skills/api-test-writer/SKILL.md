@@ -21,5 +21,6 @@ Simplicity beats architecture — do NOT create new API Request classes, API Ste
    - Ensure full test independence and API cleanup for any created data.
 4. Run the exact spec file (`npm run test:api -- <filename>.spec.ts`).
 5. On failure, read the full error, apply a minimal fix, and re-run (max 3 attempts; stop and report blocker after 3 failures).
-6. Verify the spec passes **twice in a row** before finishing.
-7. End with the mandatory Work Summary.
+6. If a test fails because the application breaks its specification, do not bend the test and do not leave it red: follow Known Application Defects in the `playwright-factory-conventions` skill (`test.fail()` right before the failing assertion) and report the defect.
+7. Verify the spec passes **twice in a row** before finishing.
+8. End with the mandatory Work Summary.

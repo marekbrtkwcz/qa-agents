@@ -130,12 +130,19 @@ export const HTTP_503_SERVICE_UNAVAILABLE = 503;
 ## `src/api/consts/api.endpoints.const.ts`
 
 ```ts
-export const API_BASE_URL = process.env.API_URL ?? 'http://localhost:3000';
+/** Reads `API_URL` on use, not on import, so unit tests and test listing work without it. */
+export function apiUrl(path: string): string {
+  const baseUrl = process.env.API_URL;
+  if (!baseUrl) throw new Error('API_URL is not set. Add it to .env (see .env.example) or to the environment.');
+  return `${baseUrl.replace(/\/+$/, '')}${path}`;
+}
 
 export const API_ENDPOINTS = {
   // resource: {
-  //   base: `${API_BASE_URL}/resource`,
-  //   byId: (id: number | string) => `${API_BASE_URL}/resource/${id}`,
+  //   get base(): string {
+  //     return apiUrl('/resource');
+  //   },
+  //   byId: (id: number | string): string => apiUrl(`/resource/${id}`),
   // },
 };
 ```

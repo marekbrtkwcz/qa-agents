@@ -42,7 +42,7 @@ You coordinate the 4-stage Playwright Test Factory for the requested layer (`api
 
 ### Stage 2: Write Simple Green Test
 - Delegate to `<layer>-test-writer`.
-- Confirm the single-file spec passes **twice in a row**.
+- Confirm the single-file spec passes **twice in a row**. Tests that reveal an application defect stay in the spec, marked as the `playwright-factory-conventions` skill describes under Known Application Defects.
 
 ### Stage 3: Refactor to Production Architecture
 - Ask whether to refactor now (or proceed if user requested full pipeline).
@@ -51,7 +51,9 @@ You coordinate the 4-stage Playwright Test Factory for the requested layer (`api
 
 ### Stage 4: Strict Code Review
 - Delegate to `<layer>-test-code-review` (read-only).
-- If verdict is `CHANGES REQUIRED`, route Critical findings back to `<layer>-test-refactor` once and re-verify.
+- If the verdict is `CHANGES REQUIRED`, send the Critical findings to `<layer>-test-refactor`, confirm the spec again, and then **run `<layer>-test-code-review` again** on the result. Fixes are not done until the reviewer has seen them.
+- Allow at most two fix rounds. If Critical findings remain after the second repeated review, stop and report them.
+- Never report the first verdict as final when files changed after it.
 
 ### Final Summary
-Report: scenario files created, spec/architecture files created or modified, test execution results, review verdict, and next steps.
+Report: scenario files created, spec/architecture files created or modified, test execution results, application defects found (with the tests marked `test.fail()`), the verdict of the last review, and next steps.
