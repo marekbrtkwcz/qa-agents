@@ -52,10 +52,13 @@ Using `./resources/templates.md`, create:
 1. `src/api/consts/http.status.codes.const.ts`
 2. `src/api/consts/api.endpoints.const.ts`
 3. `src/api/requests/api.request.ts`
-4. `src/fixtures/api.logger.fixture.ts`
-5. `src/fixtures/api.fixture.ts`
-6. `src/fixtures/pages.fixture.ts`
-7. `src/fixtures/test.fixture.ts` (pure `mergeTests` entry point)
+4. `src/utils/redact.ts` and its test `tests/unit/redact.spec.ts`
+5. `src/fixtures/api.logger.fixture.ts`
+6. `src/fixtures/api.fixture.ts`
+7. `src/fixtures/pages.fixture.ts`
+8. `src/fixtures/test.fixture.ts` (pure `mergeTests` entry point)
+
+The logger hides passwords, tokens, and keys in URLs, headers, and bodies before it prints or attaches anything. When the API uses other secret names, add them to `SECRET_NAME` in `redact.ts` with a test. This does **not** cover Playwright's own traces and HTML report steps, which record requests as they are, so use synthetic accounts and short-lived tokens.
 
 ## Step 6: Create Environment Templates
 
@@ -74,5 +77,5 @@ It raises every package to its latest version, runs `npm install`, and installs 
 ## Verification
 
 1. Run `npm run format` once.
-2. Run `npm run typecheck`, `npm run lint`, and `npm run test:list`. All three must exit without errors. `test:list` reports 0 tests until the first spec is written.
+2. Run `npm run typecheck`, `npm run lint`, `npm run test:list`, and `npm run test:unit`. All four must exit without errors.
 3. In the final summary, state the result of Step 7 (packages and both browsers) and of each check.
