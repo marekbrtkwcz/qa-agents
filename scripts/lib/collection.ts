@@ -198,9 +198,7 @@ export function listPacks(): PackEntry[] {
         if (!fs.existsSync(orchFile)) throw new Error('Missing orchestrator.md');
         const data = YAML.parse(fs.readFileSync(manifestFile, 'utf8')) as PackManifest;
         const orchestratorBody = fs.readFileSync(orchFile, 'utf8').replace(/\r\n/g, '\n');
-        const guide = fs.existsSync(guideFile)
-          ? fs.readFileSync(guideFile, 'utf8').replace(/\r\n/g, '\n')
-          : null;
+        const guide = fs.existsSync(guideFile) ? fs.readFileSync(guideFile, 'utf8').replace(/\r\n/g, '\n') : null;
         return { slug, dir, data, orchestratorBody, guide };
       } catch (err) {
         return {

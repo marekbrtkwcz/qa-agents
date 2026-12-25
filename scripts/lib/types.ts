@@ -1,29 +1,8 @@
-export type Capability =
-  | 'read'
-  | 'search'
-  | 'edit'
-  | 'execute'
-  | 'web'
-  | 'agent'
-  | 'todo'
-  | 'ide';
+export type Capability = 'read' | 'search' | 'edit' | 'execute' | 'web' | 'agent' | 'todo' | 'ide';
 
-export type HostId =
-  | 'copilot'
-  | 'claude'
-  | 'codex'
-  | 'antigravity'
-  | 'vibe'
-  | 'opencode';
+export type HostId = 'copilot' | 'claude' | 'codex' | 'antigravity' | 'vibe' | 'opencode';
 
-export const ALL_HOSTS: readonly HostId[] = [
-  'copilot',
-  'claude',
-  'codex',
-  'antigravity',
-  'vibe',
-  'opencode',
-] as const;
+export const ALL_HOSTS: readonly HostId[] = ['copilot', 'claude', 'codex', 'antigravity', 'vibe', 'opencode'] as const;
 
 export interface PackageJson {
   name: string;

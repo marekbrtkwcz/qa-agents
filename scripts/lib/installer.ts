@@ -3,14 +3,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
-import {
-  bundleMcpServers,
-  listFiles,
-  listRules,
-  loadBundles,
-  loadPackage,
-  repoRoot,
-} from './collection.ts';
+import { bundleMcpServers, listFiles, listRules, loadBundles, loadPackage, repoRoot } from './collection.ts';
 import { opencodeMcpJsonc, rulesIndexMarkdown, vibeMcpToml } from './hosts.ts';
 import { ALL_HOSTS, type HostId, type McpServerConfig } from './types.ts';
 
@@ -47,6 +40,22 @@ export interface Plan {
   writes: Map<string, Buffer>;
   deletes: string[];
   warnings: string[];
+}
+
+export interface InstallStatus {
+  version: string;
+  installed: Selection;
+  totalFiles: number;
+  modifiedFiles: string[];
+  missingFiles: string[];
+  managedAgentsMd: string[];
+  managedMcp: Record<string, string[]>;
+}
+
+export interface DoctorCheck {
+  name: string;
+  status: 'ok' | 'warn' | 'fail';
+  detail: string;
 }
 
 const RULES_DIRS: Partial<Record<HostId, string>> = {
@@ -166,7 +175,11 @@ function computeDesired(root: string, selection: Selection, isGlobal: boolean): 
 
   for (const [dest, dirs] of ruleDirs) {
     const rules = allRules.filter((r) => dirs.has(r.slug));
-    if (rules.length) desired.agentsMd.set(dest, rulesIndexMarkdown(rules, (slug) => dirs.get(slug)!));
+    if (rules.length)
+      desired.agentsMd.set(
+        dest,
+        rulesIndexMarkdown(rules, (slug) => dirs.get(slug)!),
+      );
   }
   return desired;
 }
@@ -185,11 +198,7 @@ function loadManifest(root: string): Manifest | null {
   } catch (err) {
     throw new InstallError(`${file} is not valid JSON: ${(err as Error).message}`);
   }
-  if (
-    !isRecord(data) ||
-    data.schema !== 1 ||
-    ![data.installed, data.files, data.agentsMd, data.mcp].every(isRecord)
-  ) {
+  if (!isRecord(data) || data.schema !== 1 || ![data.installed, data.files, data.agentsMd, data.mcp].every(isRecord)) {
     throw new InstallError(`${file} has an unsupported format.`);
   }
   const manifest = data as unknown as Manifest;
@@ -364,6 +373,32 @@ export function applyPlan(root: string, plan: Plan): void {
   }
 }
 
+/** Inspect the current installation recorded in `.qa-agents/manifest.json`. */
+export function inspectStatus(root: string): InstallStatus | null {
+  const manifest = loadManifest(root);
+  if (!manifest) return null;
+  const modifiedFiles: string[] = [];
+  const missingFiles: string[] = [];
+  for (const [file, recorded] of Object.entries(manifest.files).sort(([a], [b]) => a.localeCompare(b))) {
+    const current = readIfExists(path.join(root, file));
+    if (!current) missingFiles.push(file);
+    else if (sha256(current) !== recorded) modifiedFiles.push(file);
+  }
+  const managedMcp: Record<string, string[]> = {};
+  for (const [file, entry] of Object.entries(manifest.mcp).sort(([a], [b]) => a.localeCompare(b))) {
+    managedMcp[file] = Object.keys(entry.servers).sort();
+  }
+  return {
+    version: manifest.version,
+    installed: installedSelection(root),
+    totalFiles: Object.keys(manifest.files).length,
+    modifiedFiles,
+    missingFiles,
+    managedAgentsMd: Object.keys(manifest.agentsMd).sort(),
+    managedMcp,
+  };
+}
+
 function k6InstallHint(platform: NodeJS.Platform = process.platform): string {
   switch (platform) {
     case 'win32':
@@ -378,18 +413,61 @@ function k6InstallHint(platform: NodeJS.Platform = process.platform): string {
 /** First k6 release that downloads `k6 x` subcommand extensions, such as `k6 x mcp`, by itself. */
 const K6_MIN_VERSION = [1, 7, 0] as const;
 
+interface K6Inspection {
+  status: 'ok' | 'missing' | 'outdated';
+  version?: string;
+  issue?: string;
+}
+
 /** Checks only the version: running `k6 x mcp` here would make k6 download a custom build. */
-function checkK6Cli(): string | null {
+function inspectK6Cli(): K6Inspection {
   const result = spawnSync('k6', ['version'], { encoding: 'utf8', timeout: 3000 });
   if (result.error || result.status !== 0) {
-    return `k6 was not found on PATH — ${k6InstallHint()}`;
+    return { status: 'missing', issue: `k6 was not found on PATH — ${k6InstallHint()}` };
   }
   const match = /\bv?(\d+)\.(\d+)\.(\d+)/.exec(result.stdout);
-  if (!match) return null;
+  if (!match) return { status: 'ok', version: result.stdout.trim() || 'custom build' };
   const version = match.slice(1).map(Number);
+  const versionStr = version.join('.');
   const firstDifference = version.map((part, i) => part - K6_MIN_VERSION[i]).find((diff) => diff !== 0) ?? 0;
-  if (firstDifference >= 0) return null;
-  return `k6 ${version.join('.')} is too old for \`k6 x mcp\`, which needs ${K6_MIN_VERSION.join('.')} or later — ${k6InstallHint()}`;
+  if (firstDifference >= 0) return { status: 'ok', version: versionStr };
+  return {
+    status: 'outdated',
+    version: versionStr,
+    issue: `k6 ${versionStr} is too old for \`k6 x mcp\`, which needs ${K6_MIN_VERSION.join('.')} or later — ${k6InstallHint()}`,
+  };
+}
+
+function checkK6Cli(): string | null {
+  return inspectK6Cli().issue ?? null;
+}
+
+/** Check local runtime prerequisites (Node.js, npx for Playwright MCP, optional k6 CLI). */
+export function runDoctor(): DoctorCheck[] {
+  const checks: DoctorCheck[] = [];
+
+  const nodeMajor = Number(process.versions.node.split('.')[0]);
+  checks.push(
+    nodeMajor >= 26
+      ? { name: 'node', status: 'ok', detail: `Node.js v${process.versions.node} (>=26 required)` }
+      : { name: 'node', status: 'fail', detail: `Node.js v${process.versions.node} is too old (>=26 required)` },
+  );
+
+  const npxResult = spawnSync('npx', ['--version'], { encoding: 'utf8', timeout: 3000 });
+  checks.push(
+    !npxResult.error && npxResult.status === 0
+      ? { name: 'npx', status: 'ok', detail: `npx ${npxResult.stdout.trim()} (required for @playwright/mcp)` }
+      : { name: 'npx', status: 'warn', detail: 'npx was not found on PATH (required for @playwright/mcp)' },
+  );
+
+  const k6 = inspectK6Cli();
+  if (k6.status === 'ok') {
+    checks.push({ name: 'k6', status: 'ok', detail: `k6 ${k6.version} (ready for k6-performance & \`k6 x mcp\`)` });
+  } else {
+    checks.push({ name: 'k6', status: 'warn', detail: `${k6.issue} (optional — only needed for k6-performance)` });
+  }
+
+  return checks;
 }
 
 /** Manual steps left after an install: MCP configs we do not edit, and tool prerequisites. */

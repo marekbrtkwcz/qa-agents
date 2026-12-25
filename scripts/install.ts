@@ -8,10 +8,12 @@ import { loadBundles } from './lib/collection.ts';
 import {
   applyPlan,
   InstallError,
+  inspectStatus,
   installedSelection,
   MANIFEST_PATH,
   mcpHints,
   planChanges,
+  runDoctor,
   type Selection,
 } from './lib/installer.ts';
 import { createLogger } from './lib/log.ts';
@@ -25,6 +27,8 @@ qa-agents — Local multi-tool test automation toolkit installer
 
 Usage:
   qa-agents list
+  qa-agents status [--target <dir> | --global]
+  qa-agents doctor
   qa-agents install --tools <list|all> [--bundles <list|all>] [--target <dir> | --global] [--dry-run] [--force]
   qa-agents uninstall [--tools <list|all>] [--bundles <list|all>] [--target <dir> | --global] [--dry-run] [--force]
 
@@ -113,6 +117,55 @@ function main(): void {
     console.log(`  ${ALL_HOSTS.join(', ')}\n`);
     return;
   }
+
+  if (command === 'doctor') {
+    log.intro('Environment check');
+    const checks = runDoctor();
+    let hasFailure = false;
+    for (const check of checks) {
+      if (check.status === 'ok') log.ok(`${check.name}: ${check.detail}`);
+      else if (check.status === 'warn') log.warn(`${check.name}: ${check.detail}`);
+      else {
+        log.error(`${check.name}: ${check.detail}`);
+        hasFailure = true;
+      }
+    }
+    if (hasFailure) process.exitCode = 1;
+    return;
+  }
+
+  if (command === 'status') {
+    if (flags.global && flags.target !== undefined) {
+      throw new InstallError('Use either --global or --target, not both.');
+    }
+    if (flags.target !== undefined && !flags.target.trim()) throw new InstallError('--target must not be empty.');
+    const isGlobal = flags.global ?? false;
+    const root = isGlobal ? os.homedir() : path.resolve(flags.target ?? '.');
+    if (!isGlobal && root === os.homedir()) {
+      throw new InstallError('The target is your home directory. Use --global to inspect it.');
+    }
+    log.intro(`Installation status (${isGlobal ? 'global (~)' : root})`);
+    const status = inspectStatus(root);
+    if (!status) {
+      log.info(`Nothing installed: no ${MANIFEST_PATH} found there.`);
+      return;
+    }
+    log.info(`Toolkit version: ${status.version}`);
+    for (const host of ALL_HOSTS) {
+      const names = status.installed[host];
+      if (names?.length) log.info(`${host.padEnd(12)} ${names.join(', ')}`);
+    }
+    log.info(`Managed files: ${status.totalFiles}`);
+    if (status.managedAgentsMd.length) log.info(`Managed AGENTS.md: ${status.managedAgentsMd.join(', ')}`);
+    for (const [file, serverNames] of Object.entries(status.managedMcp)) {
+      log.info(`Managed MCP (${file}): ${serverNames.join(', ')}`);
+    }
+    for (const file of status.modifiedFiles) log.warn(`modified by hand: ${file}`);
+    for (const file of status.missingFiles) log.warn(`missing on disk: ${file}`);
+    if (!status.modifiedFiles.length && !status.missingFiles.length) log.ok('All managed files match the manifest.');
+    return;
+  }
+
   if (command !== 'install' && command !== 'uninstall') {
     throw new InstallError(`Unknown command '${command}'. Run \`qa-agents --help\`.`);
   }
@@ -157,7 +210,7 @@ function main(): void {
     `${dryRun ? 'Would write' : 'Wrote'} ${plan.writes.size} file(s), ${dryRun ? 'would delete' : 'deleted'} ${plan.deletes.length}.`,
   );
 
-  const hints = installing ? mcpHints(tools, bundleNames, isGlobal) : [];
+  const hints = installing && !dryRun ? mcpHints(tools, bundleNames, isGlobal) : [];
   if (hints.length) {
     log.intro('Finish the MCP setup by hand');
     for (const hint of hints) log.info(hint);

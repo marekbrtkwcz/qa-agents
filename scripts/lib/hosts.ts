@@ -1,17 +1,7 @@
 import YAML from 'yaml';
-import type {
-  AgentEntry,
-  Capability,
-  CommandEntry,
-  McpServerConfig,
-  PackEntry,
-  RuleEntry,
-} from './types.ts';
+import type { AgentEntry, Capability, CommandEntry, McpServerConfig, PackEntry, RuleEntry } from './types.ts';
 
-export const CAPABILITIES: Record<
-  Capability,
-  { copilot: string[]; claude: string[]; vibeAllow: string[] }
-> = {
+export const CAPABILITIES: Record<Capability, { copilot: string[]; claude: string[]; vibeAllow: string[] }> = {
   read: { copilot: ['read'], claude: ['Read'], vibeAllow: ['read_file'] },
   search: { copilot: ['search'], claude: ['Grep', 'Glob'], vibeAllow: ['grep'] },
   edit: { copilot: ['edit'], claude: ['Edit', 'Write'], vibeAllow: ['write_file', 'edit'] },
@@ -252,8 +242,7 @@ export function orchestratorSkill(pack: PackEntry, agents: AgentEntry[]): string
     'disable-model-invocation': true,
   };
   const rows = agents.map(
-    (a) =>
-      `| ${a.data!.title ?? a.data!.name} | \`${a.data!.name}\` | \`${codexAgentName(a.data!.name)}\` |`,
+    (a) => `| ${a.data!.title ?? a.data!.name} | \`${a.data!.name}\` | \`${codexAgentName(a.data!.name)}\` |`,
   );
   const header = [
     `# ${data.title}`,
@@ -272,10 +261,7 @@ export function orchestratorSkill(pack: PackEntry, agents: AgentEntry[]): string
   return frontmatter(fields, `${header}${pack.orchestratorBody}`);
 }
 
-export function rulesIndexMarkdown(
-  rules: RuleEntry[],
-  rulesDir: string | ((slug: string) => string),
-): string {
+export function rulesIndexMarkdown(rules: RuleEntry[], rulesDir: string | ((slug: string) => string)): string {
   const dirOf = typeof rulesDir === 'string' ? () => rulesDir : rulesDir;
   const rows = rules.map(
     ({ slug, data }) =>
