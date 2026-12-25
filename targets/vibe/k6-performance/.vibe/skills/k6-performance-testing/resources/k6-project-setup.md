@@ -8,8 +8,9 @@ Before running tests, verify `k6` is installed and supports `k6 x mcp` + native 
 
 ```bash
 k6 version
-k6 x mcp --help
 ```
+
+The MCP server (`k6 x mcp`) needs k6 1.7.0 or later. k6 downloads the MCP extension the first time it runs, so the first start is slower and needs network access.
 
 If `k6` is missing or outdated, instruct the user with the command matching their OS:
 

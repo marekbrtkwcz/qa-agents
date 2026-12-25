@@ -9,6 +9,7 @@ const cli = path.resolve(import.meta.dirname, '../scripts/install.ts');
 let base: string;
 let project: string;
 let home: string;
+let bin: string;
 
 beforeEach(() => {
   base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'qa-agents-test-')));
@@ -16,13 +17,16 @@ beforeEach(() => {
   home = path.join(base, 'home');
   fs.mkdirSync(project);
   fs.mkdirSync(home);
+  bin = path.join(base, 'bin');
+  fs.mkdirSync(bin);
 });
 afterEach(() => fs.rmSync(base, { recursive: true, force: true }));
 
 function run(...args: string[]): { status: number | null; output: string } {
   const result = spawnSync(process.execPath, [cli, ...args], {
     cwd: project,
-    env: { ...process.env, HOME: home, USERPROFILE: home },
+    // Only fake tools on PATH, so results do not depend on what this machine has installed.
+    env: { ...process.env, HOME: home, USERPROFILE: home, PATH: bin },
     encoding: 'utf8',
   });
   return { status: result.status, output: result.stdout + result.stderr };
@@ -72,6 +76,31 @@ test('should run Playwright MCP on Chromium and say how to download it', () => {
   assert.deepEqual(JSON.parse(read('.mcp.json')).mcpServers.playwright.args.slice(-2), ['--browser', 'chromium']);
   assert.doesNotMatch(ok('install', '--tools', 'claude', '--bundles', 'k6-performance'), /install-browser/);
 });
+
+function fakeK6(version: string): void {
+  const script = `#!/bin/sh\necho "$@" >> '${path.join(base, 'k6-calls')}'\necho 'k6 ${version} (commit/abc, go1.26.11, linux/amd64)'\n`;
+  fs.writeFileSync(path.join(bin, 'k6'), script, { mode: 0o755 });
+}
+const installK6 = (): string => ok('install', '--tools', 'claude', '--bundles', 'k6-performance');
+
+test('should say when k6 is missing', () => {
+  assert.match(installK6(), /k6 was not found on PATH/);
+});
+
+for (const version of ['v0.57.0', 'v1.6.9']) {
+  test(`should say that k6 ${version} is too old`, () => {
+    fakeK6(version);
+    assert.match(installK6(), /is too old for `k6 x mcp`, which needs 1\.7\.0/);
+  });
+}
+
+for (const version of ['v1.7.0', 'v1.10.0', 'v2.4.0', '(devel)']) {
+  test(`should accept k6 ${version} and only ask for its version`, () => {
+    fakeK6(version);
+    assert.doesNotMatch(installK6(), /k6 was not found|too old/);
+    assert.equal(fs.readFileSync(path.join(base, 'k6-calls'), 'utf8'), 'version\n');
+  });
+}
 
 test('should list MCP servers from all bundles in example files', () => {
   ok('install', '--tools', 'vibe,opencode');

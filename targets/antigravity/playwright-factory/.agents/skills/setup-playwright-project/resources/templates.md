@@ -186,10 +186,151 @@ export class APIRequest {
 }
 ```
 
+## `src/utils/redact.ts`
+
+```ts
+const REDACTED = '[REDACTED]';
+const MAX_DEPTH = 10;
+
+/** Names whose value must never be logged, in any header, JSON field, form field, or query parameter. */
+const SECRET_NAME =
+  'passw(?:or)?d|pwd|secret|token|api[-_]?key|access[-_]?key|private[-_]?key|authorization|cookie|credential|signature|session[-_]?id|jwt';
+const SECRET_KEY = new RegExp(SECRET_NAME, 'i');
+
+const TEXT_RULES: ReadonlyArray<readonly [RegExp, string]> = [
+  // https://user:password@host
+  [/(\/\/)[^\s/@:]{1,200}:[^\s/@]{1,200}@/g, `$1${REDACTED}@`],
+  // "Basic" is also an ordinary word, so it counts only right after a name
+  [/(\bBearer\s+|(?<=[:=]\s?["']?)Basic\s+)[\w.~+/=-]+/gi, `$1${REDACTED}`],
+  // JSON Web Tokens
+  [/\beyJ[\w-]+\.[\w-]+\.[\w-]*/g, REDACTED],
+  // Short names that are only secret inside a query string, such as an OAuth code
+  [/([?&#](?:code|key|sig|auth)=)[^&#\s"'<>]+/gi, `$1${REDACTED}`],
+  // name=value, name: value, "name": "value". The length limits keep this fast on long unbroken text.
+  [
+    new RegExp(
+      `([\\w.%[\\]-]{0,40}(?:${SECRET_NAME})[\\w.%[\\]-]{0,40}["']?\\s*[=:]\\s*)("[^"]*"|'[^']*'|[^\\s"'&#;,<>}]+)`,
+      'gi',
+    ),
+    `$1${REDACTED}`,
+  ],
+];
+
+/** Hide secrets in free text: URLs, form bodies, HTML, and error messages. */
+export function redactText(text: string): string {
+  return TEXT_RULES.reduce((result, [pattern, replacement]) => result.replace(pattern, replacement), text);
+}
+
+/** Hide secrets in a request or response body of any type. */
+export function redactValue(value: unknown, depth = 0): unknown {
+  if (typeof value === 'string') return redactString(value, depth);
+  if (value === null || typeof value !== 'object') return value;
+  if (value instanceof ArrayBuffer || ArrayBuffer.isView(value)) return `[binary, ${value.byteLength} bytes]`;
+  if (depth >= MAX_DEPTH) return '[nested too deep to log]';
+  if (Array.isArray(value)) return value.map((item) => redactValue(item, depth + 1));
+  return Object.fromEntries(
+    Object.entries(value).map(([key, item]) => [key, SECRET_KEY.test(key) ? REDACTED : redactValue(item, depth + 1)]),
+  );
+}
+
+export function redactHeaders(headers: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(headers).map(([name, value]) => [name, SECRET_KEY.test(name) ? REDACTED : redactText(value)]),
+  );
+}
+
+function redactString(text: string, depth: number): unknown {
+  if (/^\s*[[{]/.test(text)) {
+    try {
+      return redactValue(JSON.parse(text), depth + 1);
+    } catch {
+      // Not JSON after all: treat it as plain text.
+    }
+  }
+  return redactText(text);
+}
+```
+
+## `tests/unit/redact.spec.ts`
+
+```ts
+import { expect, test } from '@playwright/test';
+import { redactHeaders, redactText, redactValue } from '@utils/redact';
+
+const SECRET = 's3cr3t-value';
+
+test.describe('redact', () => {
+  for (const text of [
+    `https://api.test/reset?token=${SECRET}&lang=pl`,
+    `https://api.test/callback?state=1&code=${SECRET}#done`,
+    `https://api.test/files?X-Amz-Signature=${SECRET}`,
+    `https://api.test/login?user%5Bpassword%5D=${SECRET}`,
+    `https://admin:${SECRET}@api.test/health`,
+    `username=anna&password=${SECRET}`,
+    `Authorization: Bearer ${SECRET}`,
+    `Authorization: Basic ${SECRET}`,
+    `{"broken": true, "access_token": "${SECRET}"`,
+    `Invalid api-key: ${SECRET}`,
+  ]) {
+    test(`should hide the secret in ${text.replace(SECRET, '***')}`, () => {
+      expect(redactText(text)).not.toContain(SECRET);
+    });
+  }
+
+  test('should hide a JSON Web Token without a name', () => {
+    expect(redactText('got eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJl')).toBe('got [REDACTED]');
+  });
+
+  test('should keep everything that is not secret', () => {
+    const url = 'https://api.test/books?author=Lem&page=2&sort=title';
+    expect(redactText(url)).toBe(url);
+    const body = {
+      author: 'Lem',
+      plan: 'Basic plan',
+      code: 'BOOK_NOT_FOUND',
+      items: [{ id: 1, price: 12.5 }],
+      next: null,
+    };
+    expect(redactValue(body)).toEqual(body);
+  });
+
+  test('should hide secrets in nested, stringified, and very deep JSON', () => {
+    let deep: unknown = { password: SECRET };
+    for (let level = 0; level < 20; level++) deep = { level, deep };
+    const body = { user: { refreshToken: SECRET }, raw: JSON.stringify({ clientSecret: SECRET }), deep };
+    expect(JSON.stringify(redactValue(body))).not.toContain(SECRET);
+  });
+
+  test('should stay fast on long unbroken text', () => {
+    const started = Date.now();
+    for (const part of ['a', 'token', 'eyJa', '//a:']) redactText(part.repeat(100_000));
+    expect(Date.now() - started).toBeLessThan(5000);
+  });
+
+  test('should not log binary content', () => {
+    expect(redactValue(Buffer.from(SECRET))).toBe('[binary, 12 bytes]');
+  });
+
+  test('should hide secret headers and secrets inside other headers', () => {
+    const headers = {
+      Authorization: `Bearer ${SECRET}`,
+      'X-Auth-Token': SECRET,
+      'set-cookie': `sid=${SECRET}`,
+      location: `/login?token=${SECRET}`,
+      'content-type': 'application/json',
+    };
+    const result = redactHeaders(headers);
+    expect(JSON.stringify(result)).not.toContain(SECRET);
+    expect(result['content-type']).toBe('application/json');
+  });
+});
+```
+
 ## `src/fixtures/api.logger.fixture.ts`
 
 ```ts
-import { type APIRequestContext, type APIResponse, type TestInfo, test as base } from '@playwright/test';
+import { type APIRequestContext, type APIResponse, test as base, type TestInfo } from '@playwright/test';
+import { redactHeaders, redactText, redactValue } from '@utils/redact';
 
 type LoggerMode = 'off' | 'console' | 'report' | 'all' | 'fail-only';
 
@@ -206,8 +347,6 @@ interface ApiLogEntry {
 
 const HTTP_METHODS = ['get', 'post', 'put', 'patch', 'delete', 'head', 'fetch'] as const;
 const MAX_BODY_LENGTH = 4000;
-const REDACTED_HEADERS = new Set(['authorization', 'cookie', 'set-cookie', 'x-api-key', 'proxy-authorization']);
-const REDACTED_KEYS = /password|token|secret|apikey|api_key/i;
 
 const ANSI = {
   reset: '\x1b[0m',
@@ -237,25 +376,6 @@ function statusColor(status: number): string {
   return status >= 300 ? ANSI.yellow : ANSI.green;
 }
 
-function redactHeaders(headers: Record<string, string> | undefined): Record<string, string> | undefined {
-  if (!headers) return undefined;
-  const result: Record<string, string> = {};
-  for (const [key, value] of Object.entries(headers)) {
-    result[key] = REDACTED_HEADERS.has(key.toLowerCase()) ? '[REDACTED]' : value;
-  }
-  return result;
-}
-
-function redactValue(value: unknown, depth = 0): unknown {
-  if (depth > 6 || value === null || typeof value !== 'object') return value;
-  if (Array.isArray(value)) return value.map((item) => redactValue(item, depth + 1));
-  const out: Record<string, unknown> = {};
-  for (const [key, val] of Object.entries(value as Record<string, unknown>)) {
-    out[key] = REDACTED_KEYS.test(key) ? '[REDACTED]' : redactValue(val, depth + 1);
-  }
-  return out;
-}
-
 function truncate(text: string): string {
   return text.length > MAX_BODY_LENGTH
     ? `${text.slice(0, MAX_BODY_LENGTH)}\n... [truncated ${text.length - MAX_BODY_LENGTH} chars]`
@@ -264,12 +384,9 @@ function truncate(text: string): string {
 
 async function parseResponseBody(response: APIResponse): Promise<unknown> {
   try {
-    const contentType = response.headers()['content-type'] ?? '';
-    if (contentType.includes('application/json')) {
-      return redactValue(await response.json());
-    }
-    const text = await response.text();
-    return text ? truncate(text) : undefined;
+    // Redact before truncating: a secret cut in half would no longer be recognized.
+    const body = redactValue(await response.text());
+    return typeof body === 'string' ? truncate(body) || undefined : body;
   } catch {
     return '[unreadable response body]';
   }
@@ -320,12 +437,12 @@ function wrapRequest(
             prop === 'fetch' && typeof options?.method === 'string' ? options.method.toUpperCase() : prop.toUpperCase();
           const entry: ApiLogEntry = {
             method,
-            url: response.url(),
+            url: redactText(response.url()),
             status: response.status(),
             elapsedMs: Date.now() - started,
-            requestHeaders: redactHeaders(options?.headers as Record<string, string> | undefined),
+            requestHeaders: options?.headers ? redactHeaders(options.headers as Record<string, string>) : undefined,
             requestBody: options?.data !== undefined ? redactValue(options.data) : undefined,
-            responseHeaders: redactHeaders(response.headers()) ?? {},
+            responseHeaders: redactHeaders(response.headers()),
             responseBody: await parseResponseBody(response),
           };
 

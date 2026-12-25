@@ -375,17 +375,21 @@ function k6InstallHint(platform: NodeJS.Platform = process.platform): string {
   }
 }
 
+/** First k6 release that downloads `k6 x` subcommand extensions, such as `k6 x mcp`, by itself. */
+const K6_MIN_VERSION = [1, 7, 0] as const;
+
+/** Checks only the version: running `k6 x mcp` here would make k6 download a custom build. */
 function checkK6Cli(): string | null {
-  const version = spawnSync('k6', ['version'], { encoding: 'utf8', timeout: 3000 });
-  if (version.error || version.status !== 0) {
+  const result = spawnSync('k6', ['version'], { encoding: 'utf8', timeout: 3000 });
+  if (result.error || result.status !== 0) {
     return `k6 was not found on PATH — ${k6InstallHint()}`;
   }
-  const mcpCheck = spawnSync('k6', ['x', 'mcp', '--help'], { encoding: 'utf8', timeout: 3000 });
-  if (mcpCheck.error || mcpCheck.status !== 0) {
-    const current = version.stdout.trim().split('\n')[0] || 'unknown version';
-    return `installed ${current} does not support \`k6 x mcp\` — ${k6InstallHint()}`;
-  }
-  return null;
+  const match = /\bv?(\d+)\.(\d+)\.(\d+)/.exec(result.stdout);
+  if (!match) return null;
+  const version = match.slice(1).map(Number);
+  const firstDifference = version.map((part, i) => part - K6_MIN_VERSION[i]).find((diff) => diff !== 0) ?? 0;
+  if (firstDifference >= 0) return null;
+  return `k6 ${version.join('.')} is too old for \`k6 x mcp\`, which needs ${K6_MIN_VERSION.join('.')} or later — ${k6InstallHint()}`;
 }
 
 /** Manual steps left after an install: MCP configs we do not edit, and tool prerequisites. */
