@@ -89,6 +89,45 @@ Unknown or misspelled options stop the command before anything is written.
 
 ---
 
+## Claude Code Plugins (From GitHub)
+
+In Claude Code you can install a bundle as a plugin, without cloning this repository:
+
+```text
+/plugin marketplace add marekbrtkwcz/qa-agents
+/plugin install playwright-factory@qa-agents
+```
+
+Commands then carry the plugin name, for example `/playwright-factory:init-playwright-project`.
+
+Claude Code plugins cannot contain rules. To get the files from `rules/` as well, install the bundle with the CLI above. Use one method per project, so that commands and agents do not appear twice.
+
+---
+
+## New Playwright Project
+
+`/init-playwright-project` creates a complete Playwright + TypeScript project:
+
+- 🧪 **Four test projects:** `unit` (no browser), `api`, `ui`, and `e2e`.
+- 🌐 **Chromium only:** the one browser for tests and for the agents' live UI inspection.
+- 🧹 **[Biome](https://biomejs.dev):** formatting and linting in one tool.
+- 📋 **API request log:** attached to the report when a test fails, with passwords, tokens, and keys hidden. Playwright's own traces are not redacted, so use test accounts.
+- ⬆️ **Latest versions:** the setup ends with `npm run deps:update`, which updates all packages and installs the browsers.
+
+Everyday commands in the new project:
+
+```bash
+npm run test:unit    # Fast tests without a browser
+npm run test:all     # All four projects
+npm run lint         # Biome check
+npm run format       # Biome fixes
+npm run deps:update  # Latest packages and browsers
+```
+
+Fill in `UI_URL`, `API_URL`, and `OPENAPI_SPEC` in `.env` before running the API, UI, or E2E tests.
+
+---
+
 ## Playwright 4-Stage Test Factory
 
 The `playwright-factory` bundle implements a disciplined 4-stage pipeline across **API**, **UI**, and **E2E** layers:
@@ -96,9 +135,13 @@ The `playwright-factory` bundle implements a disciplined 4-stage pipeline across
 1. **Planner (`{api,ui,e2e}-test-planner`)** — Read-only. Reads `OPENAPI_SPEC` (`.env`) and validates live UI via Playwright MCP. Writes automation-ready scenarios to `docs/scenarios/{api,ui,e2e}/` and stops on blockers.
 2. **Writer (`{api,ui,e2e}-test-writer`)** — Simplicity beats architecture. Implements a single-file `.spec.ts` test that passes **twice in a row**.
 3. **Refactor (`{api,ui,e2e}-test-refactor`)** — Refactors one working spec into production architecture (Page Objects, Components, Fixtures, `APIRequest`/`APISteps`, Zod models, Faker factories) without changing behavior.
-4. **Code Review (`{api,ui,e2e}-test-code-review`)** — Strict Staff-level read-only audit against layer checklists.
+4. **Code Review (`{api,ui,e2e}-test-code-review`)** — Strict Staff-level read-only audit against layer checklists. The orchestrator repeats it after Critical findings are fixed.
 
-Run stages individually or coordinate them end-to-end with `/playwright-orchestrator`.
+Run stages individually or coordinate them end-to-end with `/playwright-orchestrator`. It waits for your approval after the plan.
+
+Start with the **API** layer: the E2E planner stops when the API requests and tests it relies on do not exist yet.
+
+Tests that reveal a bug in your application keep the correct assertion and are marked with `test.fail()`. The run stays green, and the test turns red once the bug is fixed.
 
 ---
 
